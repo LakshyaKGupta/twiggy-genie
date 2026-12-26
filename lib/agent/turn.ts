@@ -132,7 +132,14 @@ export async function runTurn(client:Client, message:string, history:{role:"user
       cuisine:request.cuisine, dish_query:request.dish, restaurant_query:request.restaurant,
       portions:request.portions, include_dish:true, prefer_spicy:request.spicy, savory:request.savory,
     });
-    if(result.code){reply.text=commerceMessage(result,request.restaurant?"The requested restaurant is":`Matching restaurants in ${current.city} are`);return reply;}
+    if(result.code){
+      const subject=request.restaurant?`${request.restaurant} is`:
+        `${request.cuisine ? request.cuisine+" restaurants" : "Matching restaurants"} in ${current.city} are`;
+      reply.text=commerceMessage(result,subject);
+      if(result.code==="RESTAURANT_CLOSED"&&(request.cuisine||request.restaurant||request.dish))
+        reply.text+=" Would you like me to look for an alternative with the same restrictions?";
+      return reply;
+    }
     const matches=outputSchemas.search_restaurants.parse(result).restaurants;
     const selection=matches.find(candidate=>candidate.restaurant_id===current.restaurant_id)??matches[0];
     if(!selection?.suggested_dish){reply.text=noMatch(request,current.city);return reply;}
