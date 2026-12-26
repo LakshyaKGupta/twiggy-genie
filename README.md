@@ -44,6 +44,20 @@ In MCP Inspector, choose **Streamable HTTP**, enter the MCP URL and set **Author
 }
 ```
 
+For Claude Desktop, use a local stdio bridge. Store the test token in the client's environment configuration.
+
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote@0.19.1", "https://twiggy-genie-nine-pi.vercel.app/mcp", "--header", "Authorization: Bearer ${TWIGGY_MCP_TOKEN}"],
+      "env": {"TWIGGY_MCP_TOKEN": "YOUR_TOKEN"}
+    }
+  }
+}
+```
+
 List the eight tools. Call search_restaurants, then get_menu for an open restaurant. Choose an eligible dish, call add_to_cart with its ID and quantity 1, then preview_order. Review the snapshot before passing its confirmation_id to place_order. Use track_order and cancel_order to inspect the lifecycle. A closed restaurant cannot take orders. Above ₹2,000, supply an explicit budget that covers the total and approve twice. External clients are responsible for getting their user's approval.
 
 ## Verification and evals

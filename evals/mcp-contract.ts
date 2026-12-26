@@ -36,6 +36,13 @@ try {
   const list=await a.client.listTools();
   assert.deepEqual(list.tools.map(t=>t.name).sort(),Object.keys(outputSchemas).sort());
   assert.ok(list.tools.every(t=>t.inputSchema && t.outputSchema));
+  const restCart=await fetch(new URL("/api/commerce/view_cart",base),{
+    method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+a.token},
+    body:"{}",
+  });
+  assert.equal(restCart.status,200);
+  assert.deepEqual(outputSchemas.view_cart.parse(await restCart.json()).items,[]);
+
   await Promise.all([call(a.client,"search_restaurants",{exclude_allergens:["peanuts"]}),
     call(other,"view_cart",{exclude_allergens:["soy"]})]);
   assert.deepEqual((await call(other,"view_cart")).exclude_allergens,["peanut","soy","tree_nut"]);
@@ -63,6 +70,14 @@ try {
   assert.deepEqual((await call(other,"view_cart")).exclude_allergens,["tree_nut"]);
   const orderId=String((results.find(r=>!r.isError)!.structuredContent as Record<string,unknown>).order_id);
   await call(b.client,"track_order",{order_id:orderId},"NOT_FOUND");
+  const orderList=async (token:string)=>{
+    const response=await fetch(new URL("/api/orders",base),{headers:{authorization:"Bearer "+token}});
+    assert.equal(response.status,200);
+    return response.json();
+  };
+  assert.deepEqual(await orderList(a.token),[{id:orderId}]);
+  assert.deepEqual(await orderList(b.token),[]);
+
   await call(a.client,"cancel_order",{order_id:orderId});
   await call(a.client,"add_to_cart",{dish_id:"D0001",quantity:6,budget:2500});
   const high=await preview();
