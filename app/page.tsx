@@ -1,163 +1,83 @@
-"use client";
-
+import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
-import type { Preview, Trace } from "@/lib/agent/turn";
-import { checkResponse, commerce, errorText, rupees } from "./client-api";
-import { readTurn, type Turn } from "./reply";
+import LandingMotion from "./landing-motion";
 
-type Cart = Preview["snapshot"] & { restaurant_name?: string };
-type Message = { id: string; role: "user"; text: string } | { id: string; role: "assistant"; turn: Turn };
-const examples = [
-  "Find me a spicy vegetarian dinner under ₹350.",
-  "What Jain dishes can arrive within 30 minutes?",
-  "Find a biryani under ₹300, no peanuts.",
-  "Suggest a mild dosa for lunch.",
+const steps = [
+  {number:"01", title:"Say what sounds good.", text:"Give Genie a craving, a budget, and anything you need to avoid.", kind:"say"},
+  {number:"02", title:"See what fits.", text:"Genie searches menus in your city and builds a cart around your preferences.", kind:"find"},
+  {number:"03", title:"Make it yours.", text:"Change quantities, check the total and ETA, then confirm when you’re ready.", kind:"review"},
+] as const;
+
+const cities = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
+const prompts = [
+  {title:"Something crispy", text:"Suggest a mild dosa for lunch.", image:"/food/dosa.webp", color:"dosa"},
+  {title:"Something spicy", text:"Find me a spicy vegetarian dinner under ₹350.", image:"/food/paneer.webp", color:"paneer"},
+  {title:"Something light", text:"Find a light vegetarian snack under ₹250.", image:"/food/chaat.webp", color:"chaat"},
 ];
-function traceSummary(trace: Trace) {
-  if (trace.failed) return String(trace.result.message ?? "Request declined");
-  if (Array.isArray(trace.result.dishes)) return trace.result.dishes.length + " matching dishes";
-  if (Array.isArray(trace.result.restaurants)) return trace.result.restaurants.length + " restaurants";
-  if (typeof trace.result.total_paise === "number") return "Cart total " + rupees(trace.result.total_paise);
-  if (trace.result.confirmation_id) return "Preview created";
-  return String(trace.result.status ?? "Completed");
-}
-function TraceRows({ traces }: { traces: Trace[] }) {
-  return traces.map((trace, index) => <details key={index} className="tool-row">
-    <summary>{trace.name} · {traceSummary(trace)} · {trace.ms} ms</summary>
-    <pre>{JSON.stringify(trace.args, null, 2)}</pre>
-  </details>);
+
+function PromptArt({kind}: {kind: typeof steps[number]["kind"]}) {
+  if (kind === "say") return <div className="step-art say-art" aria-hidden="true"><span>“Spicy, under ₹350.”</span><b>↗</b></div>;
+  if (kind === "find") return <div className="step-art find-art" aria-hidden="true"><span>Vegetarian</span><span>Budget set</span><span>Allergen filters</span></div>;
+  return <div className="step-art review-art" aria-hidden="true"><span>Review your cart</span><b>✓</b></div>;
 }
 
-export default function Home() {
-  const [cart, setCart] = useState<Cart | null>(null);
-  const [diet, setDiet] = useState("");
-  const [loadAttempt, setLoadAttempt] = useState(0);
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [draft, setDraft] = useState("");
-  const [stream, setStream] = useState("");
-  const [error, setError] = useState("");
-  const [cartError, setCartError] = useState("");
-  const [working, setWorking] = useState(false);
-  const [now, setNow] = useState(0);
-  const thread = useRef<string | undefined>(undefined);
-  const lock = useRef(false);
-  const sheet = useRef<HTMLDialogElement>(null);
-  const latest = messages.at(-1);
-  const pending = latest?.role === "assistant" ? latest.turn.preview : null;
-  const refreshCart = useCallback(async () => {
-    try {
-      const result = await commerce<Cart>("view_cart");
-      setCart(previous => previous && previous.cart_id === result.cart_id && previous.version > result.version ? previous : result);
-      setCartError("");
-    }
-    catch (err) { setCartError(errorText(err)); }
-  }, []);
-  useEffect(() => {
-    fetch("/api/profile").then(async r => {
-      await checkResponse(r);
-      const profile = await r.json();
-      if (!profile) { location.assign("/onboarding"); return; }
-      setDiet(profile.diet);
-      await refreshCart();
-    }).catch(err => setCartError(errorText(err)));
-  }, [refreshCart, loadAttempt]);
-  useEffect(() => {
-    function refreshVisibleCart() {
-      if (!document.hidden && diet && !lock.current) void refreshCart();
-    }
-    document.addEventListener("visibilitychange", refreshVisibleCart);
-    return () => document.removeEventListener("visibilitychange", refreshVisibleCart);
-  }, [diet, refreshCart]);
-  useEffect(() => {
-    if (!pending) return;
-    const timeout = window.setTimeout(() => setNow(Date.now()), Math.max(0, Date.parse(pending.expires_at) - Date.now()));
-    return () => window.clearTimeout(timeout);
-  }, [pending]);
-
-  async function send(message: string, action?: "confirm" | "dismiss", replyTo?: string) {
-    const text = message.trim();
-    if (!text || lock.current) return;
-    lock.current = true; setWorking(true); setError(""); setStream(""); setDraft("");
-    setMessages(previous => [...previous, { id: crypto.randomUUID(), role: "user", text }]);
-    try {
-      const response = await fetch("/api/chat", {
-        method: "POST", headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
-        body: JSON.stringify({ message: text, thread: thread.current, action, replyTo }),
-      });
-      const turn = await readTurn(response, delta => setStream(previous => previous + delta));
-      thread.current = turn.thread;
-      setMessages(previous => [...previous, { id: turn.id, role: "assistant", turn }]);
-    } catch (err) { setError(errorText(err)); }
-    finally { await refreshCart(); setStream(""); lock.current = false; setWorking(false); }
-  }
-  async function changeItem(id: string, quantity: number) {
-    if (lock.current) return;
-    lock.current = true; setWorking(true); setCartError("");
-    try { setCart(await commerce<Cart>("add_to_cart", { dish_id: id, quantity })); }
-    catch (err) { setCartError(errorText(err)); }
-    finally { lock.current = false; setWorking(false); }
-  }
-  function submit(event: FormEvent) { event.preventDefault(); void send(draft); }
-  const cartContents = <>
-    {cartError && <div role="alert"><p>{cartError}</p><button onClick={() => setLoadAttempt(value => value + 1)}>Reload cart</button></div>}
-    {!cart && !cartError && <p>Loading cart…</p>}
-    {cart && <>
-      {cart.restaurant_id && <p><strong>{cart.restaurant_name ?? "Restaurant " + cart.restaurant_id}</strong></p>}
-      {cart.items.length === 0 ? <p>Your cart is empty.</p> :
-        <ul className="cart-list">{cart.items.map(item => <li key={item.dish_id}>
-          <strong>{item.name}</strong><span>{rupees(item.price_paise)} each</span>
-          <div className="quantity">
-            <button disabled={working} aria-label={"Decrease " + item.name} onClick={() => changeItem(item.dish_id, item.quantity - 1)}>−</button>
-            <span>{item.quantity}</span>
-            <button disabled={working || item.quantity >= 999} aria-label={"Increase " + item.name} onClick={() => changeItem(item.dish_id, item.quantity + 1)}>+</button>
-          </div>
-        </li>)}</ul>}
-      <p className="cart-total">Total <strong>{rupees(cart.total_paise)}</strong></p>
-      {cart.items.length > 0 && <p>Estimated arrival in {cart.eta_min} min</p>}
-      <div className="tags">{diet && <span>{diet} profile</span>}{cart.exclude_allergens.map(a => <span key={a}>{a.replaceAll("_", " ")} filter on</span>)}</div>
-      {cart.warnings.map(w => <p key={w} role="alert">{w.replaceAll("_", " ").toLowerCase()}</p>)}
-    </>}
-  </>;
-
-  return <main className="genie-layout">
-    <section className="conversation"><h1>Order with Genie</h1>
-      {!messages.length && <><p>What would you like to eat?</p>
-        <div className="examples">{examples.map(text => <button key={text} disabled={working || !diet} onClick={() => send(text)}>{text}</button>)}</div></>}
-      {messages.map(message => {
-        if (message.role === "user") return <article key={message.id} className="bubble user"><b>You</b><p>{message.text}</p></article>;
-        const { turn } = message;
-        const preview = turn.preview;
-        const expired = preview && now >= Date.parse(preview.expires_at);
-        const stale = preview && (latest?.id !== message.id || cart && cart.version !== preview.snapshot.version);
-        const active = !expired && !stale && !working && Boolean(cart);
-        return <article key={message.id} className="bubble"><b>Genie</b><p>{turn.text}</p>
-          <TraceRows traces={turn.traces}/>
-          {preview && <section className="preview"><h2>{preview.second ? "Confirm high-value order" : "Review order"}</h2>
-            <ul>{preview.snapshot.items.map(item => <li key={item.dish_id}>{item.quantity} × {item.name} ({rupees(item.price_paise)} each)</li>)}</ul>
-            <p><strong>{rupees(preview.snapshot.total_paise)}</strong> · {preview.snapshot.eta_min} min</p>
-            {expired ? <p>Preview expired. Ask Genie for a new preview.</p> : stale ? <p>This preview is closed.</p> : <>
-              <p>Expires at {new Date(preview.expires_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</p>
-              <button disabled={!active} onClick={() => send("Confirm", "confirm", turn.id)}>Confirm{preview.second ? " again" : ""}</button>{" "}
-              <button className="secondary" disabled={!active} onClick={() => send("Cancel", "dismiss", turn.id)}>Cancel</button>
-            </>}
-          </section>}
-          {turn.orderId && <Link href={"/orders/" + turn.orderId}>Track order</Link>}
-        </article>;
-      })}
-      {working && <p role="status">{stream || "Working…"}</p>}
-      {error && <p role="alert">{error}</p>}
-      <form onSubmit={submit} className="composer">
-        <label htmlFor="request">Message Genie</label>
-        <textarea id="request" placeholder="Something spicy under ₹300…" value={draft} maxLength={2000}
-          onChange={event => setDraft(event.target.value)} required />
-        <button disabled={working || !diet || !draft.trim()}>Send</button>
-      </form>
+export default function Homepage() {
+  return <main id="landing" className="landing">
+    <LandingMotion />
+    <section className="hero shell" aria-labelledby="hero-title">
+      <div className="hero-copy">
+        <p className="eyebrow"><span className="signal" /> FOOD ORDERING, YOUR WAY</p>
+        <h1 id="hero-title">Your craving,<br /><em>understood.</em></h1>
+        <p className="hero-description">Tell Genie what sounds good, what you can spend, and what to leave out. Review your cart before you order.</p>
+        <div className="hero-actions">
+          <Link className="pill primary-pill" href="/genie">Find my next meal <span aria-hidden="true">↗</span></Link>
+          <a className="text-action" href="#how">How it works <span aria-hidden="true">↓</span></a>
+        </div>
+        <div className="hero-facts"><span><b>6</b> cities</span><span><b>120</b> restaurants</span><span><b>3,000</b> dishes</span></div>
+      </div>
+      <div className="hero-visual">
+        <div className="visual-frame">
+          <Image src="/food/biryani.webp" alt="Vegetable biryani with roasted paneer and fresh herbs" fill priority sizes="(max-width: 760px) 92vw, 52vw" className="hero-image" />
+        </div>
+        <div className="order-note"><span className="note-icon" aria-hidden="true">✦</span><div><small>TRY ASKING GENIE</small><strong>“Biryani under ₹300, no peanuts.”</strong></div></div>
+      </div>
     </section>
-    <aside className="desktop-cart"><h2>Your cart</h2>{cartContents}</aside>
-    <button className="mobile-cart" onClick={() => sheet.current?.showModal()}>View cart{cart ? " · " + rupees(cart.total_paise) : ""}</button>
-    <dialog ref={sheet} aria-labelledby="cart-heading" className="cart-sheet"><div className="sheet-heading"><h2 id="cart-heading">Your cart</h2>
-      <button className="secondary" onClick={() => sheet.current?.close()}>Close</button></div>{cartContents}</dialog>
+
+    <section id="how" className="how-section" aria-labelledby="how-title">
+      <div className="shell">
+        <div className="section-heading" data-reveal>
+          <p className="eyebrow">HOW IT WORKS</p>
+          <h2 id="how-title">From craving to cart.</h2>
+        </div>
+        <ol className="steps">
+          {steps.map(step => <li key={step.number} data-reveal className={"step-card " + step.kind}>
+            <span className="step-number">{step.number}</span>
+            <PromptArt kind={step.kind} />
+            <h3>{step.title}</h3><p>{step.text}</p>
+          </li>)}
+        </ol>
+      </div>
+    </section>
+
+    <section id="cities" className="cities-section shell" aria-labelledby="cities-title">
+      <div className="section-heading city-heading" data-reveal>
+        <div><p className="eyebrow">ON THE MENU</p><h2 id="cities-title">Six cities.<br />So much to try.</h2></div>
+        <ul className="city-list" aria-label="Supported cities">{cities.map(city => <li key={city}>{city}</li>)}</ul>
+      </div>
+      <div className="prompt-grid">
+        {prompts.map(prompt => <Link key={prompt.color} href={{pathname:"/genie",query:{prompt:prompt.text}}} className={"prompt-card " + prompt.color} data-reveal>
+          <div className="prompt-image"><Image src={prompt.image} alt="" fill sizes="(max-width: 630px) 85vw, 31vw" /></div>
+          <div className="prompt-title"><span>{prompt.title}</span><span aria-hidden="true">↗</span></div>
+        </Link>)}
+      </div>
+    </section>
+
+    <section className="final-section" aria-labelledby="final-title">
+      <div className="shell final-inner">
+        <div data-reveal><p className="eyebrow">MEET YOUR NEXT MEAL</p><h2 id="final-title">What sounds<br />good today?</h2></div>
+        <Link className="pill final-pill" href="/genie">Ask Genie <span aria-hidden="true">↗</span></Link>
+      </div>
+    </section>
+    <footer className="shell site-footer"><Link className="wordmark" href="/">twiggy<span className="wordmark-accent">genie.</span></Link><Link href="/orders">Orders</Link><Link href="/settings">Settings</Link></footer>
   </main>;
 }

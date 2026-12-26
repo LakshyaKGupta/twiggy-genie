@@ -52,3 +52,9 @@ The first production browser run exposed a missing REST route. Genie had used MC
 Groq's daily request quota eventually returned 429. The direct provider integration worked during live checkout, but model availability changed under the full suite. The native Gemini integration passed more of the supplied cases, so it became the production provider. The README reports both complete attempts and preserves the provider-denied cases as failures.
 
 One Jain request searched for “Jain lunch” as a dish name and another searched for a cuisine named “Jain.” Both returned zero results even though suitable dishes existed. In the final revision, Genie receives the authenticated profile and removes a generic Jain keyword when the profile already enforces Jain. The specific dish term and allergen exclusions still reach MCP. A direct catalogue test verified eligible Jain, gluten-filtered choices. A quota error can still stop the model before it previews a safe result.
+
+## Animated homepage
+
+The public homepage introduces Genie, explains ordering, shows the supported cities and links visitors into their next meal. CSS perspective and pointer tilt give the hero depth, and section reveals use IntersectionObserver. The experience respects reduced-motion preferences. A WebGL scene would require more rendering work for a page whose central action is opening chat.
+
+The ordering UI moved to /genie so visitors can reach a public homepage before signing in. Food cards pass a draft through signup and onboarding. The draft stays editable and only sending it starts a chat turn. REST, MCP and the server confirmation flow continue to own commerce.

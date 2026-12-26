@@ -148,11 +148,12 @@ Mobile-first, readable, functional interface. Use a single light theme. Loading,
 |---|---|
 | /signup, /login | email and password |
 | /onboarding | city, address or location, diet, allergens, default budget |
-| / | Genie: chat left, live cart right (bottom sheet on mobile) |
+| / | Animated homepage with four sections and links into Genie |
+| /genie | Genie chat with desktop cart and mobile cart sheet |
 | /orders, /orders/[id] | history, live status stepper, cancel |
 | /settings | edit profile; create and revoke MCP token; copy-paste client config |
 
-**Home screen**
+**Genie ordering screen**
 - Streaming replies.
 - Each tool call is a collapsible row: name, arguments, result summary, duration.
 - Cart panel shows restaurant, items, quantity controls, total, ETA and safety badges ("Veg", "Peanut-free filter on"). Badge wording reflects dataset tags, not a medical guarantee.

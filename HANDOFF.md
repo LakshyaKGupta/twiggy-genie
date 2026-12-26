@@ -11,3 +11,5 @@ Jain search now uses the verified city and diet. It filters redundant Jain meal 
 The local website is served on loopback port 3000 using ordinary time. The local database service remains running. See README.md for the curl token request, MCP client setup and the dedicated local eval instructions.
 
 The README submission section contains the three form entries and links to the walkthrough. The Git tag `submission-2026-12-27` identifies the public submission snapshot.
+
+The homepage redesign adds a public four-section experience at /, a dedicated ordering route at /genie, and original WebP food illustrations. Login and onboarding land in Genie, and homepage suggestions carry an editable draft through that flow. The existing submission tag identifies the earlier checked version.

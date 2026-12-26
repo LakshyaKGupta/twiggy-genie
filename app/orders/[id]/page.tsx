@@ -43,7 +43,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
     catch (err) { setCancelError(errorText(err)); }
     finally { setBusy(false); setRefresh(value => value+1); }
   }
-  return <main><Link href="/orders">All orders</Link><h1>Order tracking</h1>
+  return <main className="account-page"><Link href="/orders">All orders</Link><h1>Order tracking</h1>
     {!order && !error && <p role="status">Loading order…</p>}
     {error && <p role="alert">{error} <button onClick={() => setRefresh(value => value + 1)}>Refresh</button></p>}
     {order && <>

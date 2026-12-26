@@ -28,7 +28,7 @@ npm run seed
 npm run dev
 ```
 
-Open http://localhost:3000, sign up, pick a city, and save your profile. The settings page issues or revokes MCP bearer tokens. ETA uses 20 km/h by default, a configurable estimate. Hours use Asia/Kolkata. If every eligible restaurant is closed, the tool reports the next known opening. Dietary labels describe dataset tags.
+Open http://localhost:3000 for the homepage, then choose Open Genie. Sign up, pick a city, and save your profile. Ordering chat is at /genie. The settings page issues or revokes MCP bearer tokens. ETA uses 20 km/h by default, a configurable estimate. Hours use Asia/Kolkata. If every eligible restaurant is closed, the tool reports the next known opening. Dietary labels describe dataset tags.
 
 ## Connect a real MCP client
 
