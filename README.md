@@ -82,7 +82,7 @@ Run the direct MCP checks before the model eval. Store the generated raw traces 
 
 ### Recorded status
 
-The production browser test used Genie chat to review and confirm a ₹343 order, opened order tracking and cancelled it. The official TypeScript SDK exercised all eight MCP tools. MCP Inspector 2.21.0 listed all eight tools. The `mcp-remote` 0.19.1 bridge listed the tools and read the cart.
+The final production browser test started with an empty cart. Gemini called view_cart, add_to_cart and preview_order for a ₹343 Mysore Masala Dosa. The Confirm button placed the order. The tracking page loaded and cancellation succeeded. The official TypeScript SDK exercised all eight MCP tools. MCP Inspector 2.21.0 listed all eight tools. The `mcp-remote` 0.19.1 bridge listed the tools and read the cart.
 
 The Vercel AI Gateway probe returned HTTP 403 because the account required a card to unlock Gateway credits. The direct Groq integration restored chat, then reached its daily request limit during the eval. Production switched to the tested native Gemini integration.
 

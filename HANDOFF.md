@@ -6,6 +6,6 @@ Seed passed on local PostgreSQL and hosted Neon, with 120 restaurants and 3,000 
 
 Vercel's built-in Gateway returned HTTP 403 because the account required a card. Direct Groq restored chat and later reached its daily request quota. Production now uses the native Gemini provider. The official SDK and production browser verified checkout. See README.md for measured results from both 47-case runs and provider failures. Raw traces are in the ignored evals/results folder.
 
-Jain search now uses the verified city and diet. It filters redundant Jain meal keywords before catalogue browsing so an eligible menu can be found even when those words are not part of a dish or cuisine name. The actual final model and prompt combination has a targeted smoke check, while the full runs record their exact baselines. No grading form was submitted.
+Jain search now uses the verified city and diet. It filters redundant Jain meal keywords before catalogue browsing so an eligible menu can be found even when those words are not part of a dish or cuisine name. The final production Gemini browser check started with an empty cart, reviewed a ₹343 order, confirmed it, tracked it and cancelled it. The full runs record their exact baselines. The final clean clone passed install, seed, build and 17 tests. No grading form was submitted.
 
 The local website is served on loopback port 3000 using ordinary time. The local database service remains running. See README.md for the curl token request, MCP client setup and the dedicated local eval instructions.
