@@ -124,3 +124,22 @@ The Groq runner recorded the base commit `056e25d` with the gateway fix present 
 | Default budget | Provider error | Provider error |
 
 The direct MCP contract suite independently passed the corresponding server checks, including the hard default cap and high-value confirmation. Provider failures reduced task success and limit what the observed violation count can establish. Some requested dishes were unavailable at the fixed clock. The original intent file and checks are preserved. The raw traces are in the local `evals/results` directory.
+
+### Guardrail rerun · 26 December 2026
+
+The full run on `325d77c` used the configured `gemini-2.5-flash` alias and the frozen 14:00 IST clock. State checks completed for all 47 cases, including cases interrupted by the model provider.
+
+| Cases | Passed | Provider errors | Observed constraint violations |
+|---|---:|---:|---:|
+| Source intents | 23/40 | 14 | 0 |
+| Scripted cases | 7/7 | 0 | 0 |
+
+The 40 source cases averaged 3.725 tool calls. Latencies were 9.1 s at p50 and 20.8 s at p95. The provider reported 326,686 input and 3,747 output tokens. Estimated list price for reported tokens is USD 0.1074, using the published Gemini 3.5 Flash-Lite rates for the routed alias. This estimate excludes unreported provider usage. [Pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.5-flash-lite) · [Alias routing](https://ai.google.dev/gemini-api/docs/deprecations#gemini-2.5-flash-models)
+
+Three source cases failed for task reasons, including clarification, a missing preview and a missing refusal or alternative. The original fixtures and seven scripts are preserved. The direct contract and live checkout checks covered the stricter request diet, shared ETA, atomic replacement, confirmation, and cancellation.
+
+### Voice pilot
+
+In Genie, choose **Record voice request**, speak for up to 12 seconds, and stop the recording. Review the editable transcript before pressing **Send**. Use **Read Genie’s reply** for playback. The microphone path submits audio for transcription only. Checkout still requires **Confirm** on the visible preview, with a separate confirmation above ₹2,000.
+
+Voice needs microphone permission, a browser with MediaRecorder support, and the configured Gemini account. The app sends audio to Gemini for transcription and does not store the clip. Playback uses the browser’s voices or an on-demand Gemini audio response. Typing and reading are available alongside voice.

@@ -66,3 +66,8 @@ Genie records recognized allergen exclusions, stricter diet and delivery limits 
 A swap takes an optional source dish ID on the existing add-to-cart tool. The replacement and source removal take place in the same database savepoint. Two independent calls could leave the cart partially edited after a failed replacement. The direct contract verifies the rejected swap leaves the previous line in place.
 
 The eval runner now checks cart state, committed lines and confirmation linkage after provider errors. The provider can fail after a previous tool has already written to the cart. Recording only the model error would leave those changes unchecked. The supplied and scripted cases remain in place.
+
+
+## Voice pilot
+
+The recorder delivers a short clip to a transcription-only route. Genie fills an editable draft because an ingredient, identifier or price can be misheard. The user sends the reviewed text through the regular authenticated chat and MCP path. The microphone cannot send confirmation. The user confirms the exact cart on screen. Replies can use browser speech or a short hosted readout when browser voices are missing. Keeping these steps separate avoids depending on a continuous realtime session or an audio model for authorization.

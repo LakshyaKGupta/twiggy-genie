@@ -4,7 +4,7 @@ Read docs/PRD.md before project work. The owner's latest decisions below govern 
 
 ## Delivery
 
-Target submission by 9 PM IST on 27 December 2026. The deadline is 11:59 PM IST that day. Keep mandatory items M1–M6, deployment, README, ARCHITECTURE.md, tests, docs/WALKTHROUGH.md and a three-line submission description within 600 characters. Use polling. Omit preference memory, SSE, bonuses, dark mode, the countdown timer and visual polish.
+Target submission by 9 PM IST on 27 December 2026. The deadline is 11:59 PM IST that day. Keep mandatory items M1–M6, deployment, README, ARCHITECTURE.md, tests, docs/WALKTHROUGH.md and a three-line submission description within 600 characters. Use polling. Omit preference memory, SSE, other bonuses, dark mode and the countdown timer. The owner approved the voice pilot after the core checks passed. Voice transcripts are editable drafts and checkout requires on-screen confirmation.
 
 State the problem, constraints, approach, files and verification before each phase. Stop once after docs/DATA.md for approval. Once approved, continue through the remaining in-scope phases without waiting. Ask only when a choice affects safety or the graded contract.
 

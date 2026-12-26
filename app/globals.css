@@ -202,3 +202,7 @@ main:not(.landing) { padding-inline: clamp(16px, 4vw, 48px); }
 .allergen-options input { accent-color: var(--orange); }
 .account-switch { display: inline-block; margin-top: 12px; }
 input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid #286291; outline-offset: 2px; }
+
+.voice-controls { margin-top: 12px; }
+.voice-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.voice-note, .voice-controls [role="status"] { margin: 7px 0 0; color: #544f40; font-size: 13px; }

@@ -29,13 +29,13 @@ export async function issueToken(user:string){
   await sql`insert into api_tokens(token_hash,user_id,expires_at) values(${hash(token)},${user},now()+interval '30 days')`;
   return token;
 }
-export async function limit(req:Request,action:string){
+export async function limit(req:Request,action:string,maximum=60){
   const address=req.headers.get("x-vercel-forwarded-for")??"local";
   const key=hash(action+" "+address);
   const [row]=await sql`insert into rate_limits(key,hits,expires_at) values(${key},1,now()+interval '1 minute')
   on conflict(key) do update set hits=case when rate_limits.expires_at<=now() then 1 else rate_limits.hits+1 end,
   expires_at=case when rate_limits.expires_at<=now() then excluded.expires_at else rate_limits.expires_at end returning hits`;
-  if(row.hits>60)throw new HttpError(429,"Try again in a minute");
+  if(row.hits>maximum)throw new HttpError(429,"Try again in a minute");
 }
 export async function account(req:Request,signup:boolean){
   await limit(req,"auth");

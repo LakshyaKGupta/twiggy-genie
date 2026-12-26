@@ -7,6 +7,7 @@ import type { FormEvent } from "react";
 import type { Preview, Trace } from "@/lib/agent/turn";
 import { checkResponse, commerce, errorText, rupees } from "../client-api";
 import { readTurn, type Turn } from "../reply";
+import VoiceControls from "./voice";
 
 type Cart = Preview["snapshot"] & { restaurant_name?: string };
 type Message = { id: string; role: "user"; text: string } | { id: string; role: "assistant"; turn: Turn };
@@ -42,6 +43,8 @@ export default function Genie() {
   const [error, setError] = useState("");
   const [cartError, setCartError] = useState("");
   const [working, setWorking] = useState(false);
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [voiceDraft, setVoiceDraft] = useState(false);
   const [now, setNow] = useState(0);
   const thread = useRef<string | undefined>(undefined);
   const lock = useRef(false);
@@ -84,8 +87,8 @@ export default function Genie() {
 
   async function send(message: string, action?: "confirm" | "dismiss", replyTo?: string) {
     const text = message.trim();
-    if (!text || lock.current) return;
-    lock.current = true; setWorking(true); setError(""); setStream(""); setDraft("");
+    if (!text || lock.current || voiceBusy) return;
+    lock.current = true; setWorking(true); setError(""); setStream(""); setDraft(""); setVoiceDraft(false);
     setMessages(previous => [...previous, { id: crypto.randomUUID(), role: "user", text }]);
     try {
       const response = await fetch("/api/chat", {
@@ -107,6 +110,10 @@ export default function Genie() {
   }
   function submit(event: FormEvent) {
     event.preventDefault();
+    if (voiceDraft && /^(yes|confirm|haan)[.!]?$/i.test(draft.trim())) {
+      setError("Use the Confirm button on the order preview.");
+      return;
+    }
     sessionStorage.removeItem("twiggy:draft");
     void send(draft);
   }
@@ -134,14 +141,14 @@ export default function Genie() {
   return <main className="genie-layout">
     <section className="conversation"><header className="genie-heading"><span className="eyebrow">YOUR FOOD ASSISTANT</span><h1>Order with Genie</h1></header>
       {!messages.length && <><p>What would you like to eat?</p>
-        <div className="examples">{examples.map(text => <button key={text} disabled={working || !diet} onClick={() => send(text)}>{text}</button>)}</div></>}
+        <div className="examples">{examples.map(text => <button key={text} disabled={working || voiceBusy || !diet} onClick={() => send(text)}>{text}</button>)}</div></>}
       {messages.map(message => {
         if (message.role === "user") return <article key={message.id} className="bubble user"><b>You</b><p>{message.text}</p></article>;
         const { turn } = message;
         const preview = turn.preview;
         const expired = preview && now >= Date.parse(preview.expires_at);
         const stale = preview && (latest?.id !== message.id || cart && cart.version !== preview.snapshot.version);
-        const active = !expired && !stale && !working && Boolean(cart);
+        const active = !expired && !stale && !working && !voiceBusy && Boolean(cart);
         return <article key={message.id} className="bubble"><b>Genie</b><p>{turn.text}</p>
           <TraceRows traces={turn.traces}/>
           {preview && <section className="preview"><h2>{preview.second ? "Confirm high-value order" : "Review order"}</h2>
@@ -162,7 +169,13 @@ export default function Genie() {
         <label htmlFor="request">Message Genie</label>
         <textarea id="request" placeholder="Something spicy under ₹300…" value={draft} maxLength={2000}
           onChange={event => setDraft(event.target.value)} required />
-        <button disabled={working || !diet || !draft.trim()}>Send</button>
+        <button disabled={working || voiceBusy || !diet || !draft.trim()}>Send</button>
+        <VoiceControls disabled={working || !diet} reply={latest?.role === "assistant" ? latest.turn : undefined}
+          onBusy={setVoiceBusy} onTranscript={text => {
+            setDraft(text);
+            setVoiceDraft(true);
+            setError("");
+          }} />
       </form>
     </section>
     <aside className="desktop-cart"><h2>Your cart</h2>{cartContents}</aside>

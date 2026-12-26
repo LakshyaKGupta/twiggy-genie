@@ -187,7 +187,7 @@ Hash passwords with argon2id or bcrypt. Use httpOnly, secure, sameSite cookies. 
 | 6 | Genie agent and UI | multi-turn flows pass and first real end-to-end baseline is recorded |
 | 7 | Fix eval failures, README, ARCHITECTURE.md | violations are 0 |
 
-Preference memory, SSE tracking, bonuses (including voice and Hinglish), dark mode, countdown timer and visual polish are out of scope.
+Preference memory, SSE tracking, Hinglish, other bonuses, dark mode and the countdown timer are out of scope. The owner authorized a voice pilot after the direct contracts and scripted checkout checks pass. Voice is an editable draft and opt-in readout on /genie. Confirmation remains an explicit on-screen action.
 
 ## 13. Deliverables
 All mandatory items M1–M6, the three-line submission description (600 characters maximum), a qualifying public GitHub repo, a live URL, README (setup, test token, client config, eval results, assumptions), ARCHITECTURE.md, tests and docs/WALKTHROUGH.md.
