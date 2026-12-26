@@ -1,0 +1,3 @@
+Twiggy Genie orders food across six Indian cities through a chat interface and eight authenticated MCP tools.
+A shared PostgreSQL cart enforces dietary restrictions, allergen exclusions, budgets and checkout confirmation across clients.
+The repository includes the 40 supplied intents, direct MCP contract checks and separate multi-turn cases.

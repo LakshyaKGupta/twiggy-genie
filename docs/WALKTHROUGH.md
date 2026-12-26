@@ -9,3 +9,33 @@
 **Why exclude all descriptions?** Eight descriptions contain instructions. Removing only the eight known strings would fail on the next one. The tool contract should expose only reviewed labels and typed commerce fields. Even if a malicious name passes review, only the server can change the cart or consume a confirmation.
 
 **Why put temporary restrictions on the cart?** A customer can search in one client and open the same cart in another. Keeping allergies in chat history would lose the restriction on that second client. Persist additions on the shared cart and test simultaneous updates, idle expiry and checkout. Clearing the profile floor on expiry would be a safety failure.
+
+## Phase 1 · Database and deployment
+
+The first production upload contained static HTML. Vercel rejected it because the linked project uses its Next.js preset. Deploying the Next.js skeleton produced a public HTTP 200. Keeping the preset exercises the runtime needed by the eventual API routes.
+
+The seed checks hashes of the reviewed JSON and imports the structured fields into a transaction. An advisory lock serializes migrations. A second seed kept the same counts. The seed binds serialized JSON as a parameter and casts it to jsonb in PostgreSQL. Re-review changed source labels before publishing their names.
+
+## Phase 2 · Identity
+
+A bearer token grants API access to its owner. The app stores a hash and expiry, and it derives the user from the verified credential. Accepting a supplied user ID would make it possible to read or act on someone else's cart. Separate test users check that boundary.
+
+## Phase 3 · Shared commerce
+
+The cart row serializes updates from concurrent clients. A savepoint lets a rejected edit roll back while keeping newly stated restrictions. Storing restrictions only in the model conversation would lose them across clients. Converting SQL timestamps at the driver boundary fixed an actual checkout failure that unit tests missed.
+
+## Phase 4 · MCP
+
+The official SDK serves the eight typed tools, with compatibility for older clients. Each tool calls the same code as REST. A second set of commerce rules in MCP could drift and approve something REST rejects. The direct suite checks that the confirmation is single use, tied to its owner and invalid after an edit.
+
+## Phase 5 · Evaluation
+
+Direct tests establish the commerce baseline before the model is involved. Retaining all 40 fixture rows preserves the supplied evidence, but repeated prompts make the dataset less varied than a count of 40 suggests. Separate scripted cases exercise the state changes the source does not cover.
+
+## Phase 6 · Genie
+
+The chat server owns the confirmation button and strict yes handling. The model can prepare a preview but cannot place it. Giving it placement would allow an instruction in a name or conversation to be misread as consent. The shared server still checks expiry, ownership, safety and version when placement does run.
+
+## Phase 7 · Verification
+
+Local and deployed checks are tracked separately. The direct MCP run exposed timestamp and JSON conversions that passed static checking. Real-agent results require the model provider to accept calls. A provider error is a failed evaluation, never a successful refusal.
