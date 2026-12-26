@@ -2,10 +2,12 @@
 
 The owner approved docs/DATA.md. The submission target is 27 December 2026 at 9 PM IST. Public repository: https://github.com/LakshyaKGupta/twiggy-genie. Website: https://twiggy-genie-nine-pi.vercel.app. Production MCP: https://twiggy-genie-nine-pi.vercel.app/mcp.
 
-Seed passed on local PostgreSQL and hosted Neon, with 120 restaurants and 3,000 dishes across six cities. The production build passed. Official SDK smoke passed signup, login, eval token, all eight tool schemas, menu, add, preview, place, track and cancel. The local direct MCP contract suite and 16 unit tests passed. Typecheck passed. Lint had four internal navigation warnings. MCP Inspector 2.21.0 CLI listed all eight tools. The mcp-remote 0.19.1 stdio bridge listed the same tools and called view_cart. Desktop app GUIs were not used.
+Seed passed on local PostgreSQL and hosted Neon, with 120 restaurants and 3,000 dishes across six cities. The production build passed. Official SDK smoke passed signup, login, eval token, all eight tool schemas, menu, add, preview, place, track and cancel. The local direct MCP contract suite and 17 tests passed. Typecheck passed. Lint had four internal navigation warnings. MCP Inspector 2.21.0 CLI listed all eight tools. The mcp-remote 0.19.1 stdio bridge listed the same tools and called view_cart. Desktop app GUIs were not used.
 
 Vercel's built-in Gateway returned HTTP 403 because the account required a card. Direct Groq restored chat and later reached its daily request quota. Production now uses the native Gemini provider. The official SDK and production browser verified checkout. See README.md for measured results from both 47-case runs and provider failures. Raw traces are in the ignored evals/results folder.
 
 Jain search now uses the verified city and diet. It filters redundant Jain meal keywords before catalogue browsing so an eligible menu can be found even when those words are not part of a dish or cuisine name. The final production Gemini browser check started with an empty cart, reviewed a ₹343 order, confirmed it, tracked it and cancelled it. The full runs record their exact baselines. The final clean clone passed install, seed, build and 17 tests. No grading form was submitted.
 
 The local website is served on loopback port 3000 using ordinary time. The local database service remains running. See README.md for the curl token request, MCP client setup and the dedicated local eval instructions.
+
+The README submission section contains the three form entries and links to the walkthrough. The Git tag `submission-2026-12-27` identifies the public submission snapshot.

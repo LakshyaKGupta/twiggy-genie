@@ -9,6 +9,15 @@ Order from a catalogue of 120 restaurants and 3,000 dishes across six cities.
 - [Walkthrough](docs/WALKTHROUGH.md)
 - [Three-line submission description](docs/SUBMISSION.txt)
 
+## Submission
+
+- **GitHub repository** [LakshyaKGupta/twiggy-genie](https://github.com/LakshyaKGupta/twiggy-genie)
+- **Working solution** [Twiggy Genie](https://twiggy-genie-nine-pi.vercel.app)
+- **What you built** Copy the three lines from [the submission description](docs/SUBMISSION.txt).
+- **Walkthrough** Use [the walkthrough notes](docs/WALKTHROUGH.md) to explain why confirmation is enforced on the server, when Genie asks or acts, and what changed after an eval failure.
+
+The brief closes on 27 December 2026 at 11:59 PM IST. The planned submission time is 9 PM IST. The form locks the links on submission and asks the entrant to confirm their authorship and understanding. Keep the deployment and model account available for grading through 31 January.
+
 ## Local setup
 
 Use Node.js 22 or later and a dedicated PostgreSQL database. Copy .env.example to .env.local and set DATABASE_URL. To run Genie, set MODEL_BASE_URL, MODEL_API_KEY and MODEL_ID to an OpenAI-compatible provider and model with tool calling. Production uses Gemini. To reproduce that configuration, set `MODEL_PROVIDER=google`, `MODEL_ID=gemini-2.5-flash`, and `MODEL_API_KEY`. For Groq, leave `MODEL_PROVIDER` unset and use `MODEL_BASE_URL=https://api.groq.com/openai/v1` with `MODEL_ID=openai/gpt-oss-20b`. For local development, put your provider credentials in the ignored .env.local file. Without a custom provider, Genie uses Vercel AI Gateway and needs an account enabled for Gateway calls.
