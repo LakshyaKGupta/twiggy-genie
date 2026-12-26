@@ -28,4 +28,8 @@ Order progress is derived from stored timestamps on read. The browser polls for 
 
 The SDK serves per-request MCP with a stateless 2025-client fallback. Each tool uses input and output schemas and calls the same commerce function as the REST handler. Server errors returned to the model contain sanitized fields. The eval runner compares tool traces and persisted state against the original dish records. Each source fixture uses a fresh user.
 
+Genie's SDK client sends requests through the same authenticated MCP HTTP handler in process by default. External clients still use the public endpoint. The server still verifies the bearer token with each tool request. An optional remote MCP origin can restore the network transport. Common requests and unambiguous edits are routed directly to MCP. Search can return one eligible dish per restaurant so common requests need one browse call. The model handles phrasing outside the supported patterns and still uses the same tools.
+
+Production functions run in Singapore alongside the Neon database. Voice uses Gemini 3.5 Transcribe for editable drafts and Gemini 3.8 Flash-Lite TTS for hosted readout when browser voices are unavailable. Checkout continues through authenticated MCP.
+
 Google chat uses Gemini Helium in production and can fall back to Gemini 3.1 Flash-Lite on a retryable HTTP response before a model stream starts. The SDK retains completed tool steps and retries the current model call. Transcription uses Google's dedicated Gemini 3.5 Transcribe model, with no access to commerce tools. After a successful preview, Genie renders the final summary from the MCP snapshot. A failure after a stream starts is reported with the cart available for review.

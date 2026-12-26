@@ -16,7 +16,7 @@ Order from a catalogue of 120 restaurants and 3,000 dishes across six cities.
 - **What you built** Copy the three lines from [the submission description](docs/SUBMISSION.txt).
 - **Walkthrough** Use [the walkthrough notes](docs/WALKTHROUGH.md) to explain why confirmation is enforced on the server, when Genie asks or acts, and what changed after an eval failure.
 
-The [final submission snapshot](https://github.com/LakshyaKGupta/twiggy-genie/tree/submission-2026-12-27-recovery) includes the request guardrails, model recovery, eval results and voice pilot. Fresh browser sessions on the public site verified signup, onboarding, chat checkout, tracking and cancellation. The live MCP smoke check passed separately in Inspector and the official SDK.
+The [final submission snapshot](https://github.com/LakshyaKGupta/twiggy-genie/tree/submission-2026-12-27-fast) includes fast catalogue and cart actions, the request guardrails, eval results and voice. Fresh browser sessions on the public site verified signup, onboarding, chat checkout, tracking and cancellation. The live MCP smoke check passed separately in Inspector and the official SDK.
 
 The brief closes on 27 December 2026 at 11:59 PM IST. The planned submission time is 9 PM IST. The form locks the links on submission and asks the entrant to confirm their authorship and understanding. Keep the deployment and model account available for grading through 31 January.
 
@@ -147,6 +147,14 @@ The Gemini Helium and 3.1 Flash-Lite run on `4249cc0` passed 29/40 source intent
 Six of seven scripted cases passed, including the explicit higher budget and two confirmations. The removal script timed out. State checks completed for all 47 cases with zero observed constraint violations. Source latency was 3.8 s at p50 and 85.2 s at p95, with 3.05 mean tool calls, 226,709 input tokens and 7,231 output tokens reported. The runner recorded 79 source fallback attempts after HTTP 429. Cost is unpriced for this mixed-model run because the runner aggregates usage across both models and excludes usage lost on failed requests.
 
 The subsequent browser changes use a single JSON reply for confirmation and direct the user to order history if that reply is interrupted. A live typed browser check verified clarification, allergen refusal, the preview, the confirmation receipt, tracking and cancellation. The live MCP smoke verified anonymous rejection, eight typed tools and profile restrictions.
+
+### Fast catalogue rerun · 26 December 2026
+
+The full run on `b269e9f` passed **35/40 source intents** and **7/7 scripted cases**, including removal. The runner checked all 47 cases and observed zero constraint violations and zero provider errors. All cases took the direct request handling path through authenticated MCP, with zero chat-model tokens used. Gemini Helium remains configured for requests outside those patterns. Source runs averaged 2.55 tool calls, with local latency of 35 ms at p50 and 55 ms at p95 using a dedicated database and fixed clock.
+
+The five source failures are intent 5 (Pune paneer biryani is absent and the ₹400 cap prevents the expected high-value confirmation), 15 and 29 (chicken biryani is absent in Delhi and Pune), and 20 and 34 (dessert is absent in Mumbai and Hyderabad). The supplied fixtures and checks are unchanged. The separate high-value script passed with an explicit budget that covers the order. See [catalogue evidence](docs/DATA.md).
+
+The Bengaluru ₹350 dinner request after closing reported the next scheduled opening at 10:00 am IST. One live request took 11.58 s before moving Vercel Functions to Singapore beside the database. Three live requests afterwards took 1.22 s, 0.55 s and 0.28 s. The live browser measured 1.03 s from Send to the typed checkout preview on one run. Typed and voice browser checkouts both confirmed, tracked and cancelled orders. Voice used synthetic speech, hosted audio playback and on-screen confirmation. The public SDK smoke check listed all eight typed tools.
 
 ### Voice pilot
 

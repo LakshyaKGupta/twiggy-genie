@@ -79,3 +79,11 @@ Genie can retry a failed model request using another Gemini model before the str
 An open-ended request or an edit with no cart gets one question. Naming an ingredient on the active exclusion list produces a clear explanation and an offer to look for an alternative. This avoids silently drafting an unsuitable order. The name check only covers recognized ingredient words. MCP still checks the actual tags. When the catalogue lacks a named dish, Genie asks before substituting. The supplied checks for unavailable biryani and the high-value fixture remain intact.
 
 Checkout confirmation sends one JSON response because it has no model text to stream. Ordinary chat treats its completed event as final. Waiting for a connection to close after that event could discard a successful result when the connection dropped. If confirmation still loses its reply, the page points to Orders for verification before trying again.
+
+## Fast catalogue and cart actions
+
+Simple searches, named dishes, and unambiguous cart edits can use the MCP tools directly. Increasing model retries kept these requests dependent on an overloaded service and added long waits. Every choice still comes from the filtered catalogue, and preview and placement have their usual validation. If a request is outside the supported wording, it goes to the model. That path can still time out.
+
+The MCP client now dispatches through the authenticated handler inside the server process. Sending every tool request through the public deployment added network time without changing the tool contract. The same bearer verification and dispatch run either way. For closed restaurants, Genie prints the reported next opening in IST and keeps the requested restrictions.
+
+The first live check still took more than 11 seconds because the functions were in Virginia and Neon was in Singapore. Moving the functions to Singapore cut those database round trips without caching user state or weakening the checks. The older voice playback model failed to generate audio in the same check. The replacement returned playable audio, and the live voice checkout verified playback before order confirmation.
