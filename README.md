@@ -16,13 +16,13 @@ Order from a catalogue of 120 restaurants and 3,000 dishes across six cities.
 - **What you built** Copy the three lines from [the submission description](docs/SUBMISSION.txt).
 - **Walkthrough** Use [the walkthrough notes](docs/WALKTHROUGH.md) to explain why confirmation is enforced on the server, when Genie asks or acts, and what changed after an eval failure.
 
-The [final submission snapshot](https://github.com/LakshyaKGupta/twiggy-genie/tree/submission-2026-12-27-release) includes the request guardrails, eval results and voice pilot. Fresh browser sessions on the public site verified signup, onboarding, chat checkout, tracking and cancellation. The live MCP smoke check passed separately in Inspector and the official SDK.
+The [final submission snapshot](https://github.com/LakshyaKGupta/twiggy-genie/tree/submission-2026-12-27-recovery) includes the request guardrails, model recovery, eval results and voice pilot. Fresh browser sessions on the public site verified signup, onboarding, chat checkout, tracking and cancellation. The live MCP smoke check passed separately in Inspector and the official SDK.
 
 The brief closes on 27 December 2026 at 11:59 PM IST. The planned submission time is 9 PM IST. The form locks the links on submission and asks the entrant to confirm their authorship and understanding. Keep the deployment and model account available for grading through 31 January.
 
 ## Local setup
 
-Use Node.js 22 or later and a dedicated PostgreSQL database. Copy .env.example to .env.local and set DATABASE_URL. To run Genie, set MODEL_BASE_URL, MODEL_API_KEY and MODEL_ID to an OpenAI-compatible provider and model with tool calling. Production uses Gemini. To reproduce that configuration, set `MODEL_PROVIDER=google`, `MODEL_ID=gemini-2.5-flash`, and `MODEL_API_KEY`. For Groq, leave `MODEL_PROVIDER` unset and use `MODEL_BASE_URL=https://api.groq.com/openai/v1` with `MODEL_ID=openai/gpt-oss-20b`. For local development, put your provider credentials in the ignored .env.local file. Without a custom provider, Genie uses Vercel AI Gateway and needs an account enabled for Gateway calls.
+Use Node.js 22 or later and a dedicated PostgreSQL database. Copy .env.example to .env.local and set DATABASE_URL. To reproduce production chat, set `MODEL_PROVIDER=google`, `MODEL_ID=gemini-helium`, and `MODEL_API_KEY`. The Google fallback defaults to `gemini-3.1-flash-lite` and can be set with `MODEL_FALLBACK_ID`. With this provider, voice uses the same API key and a dedicated Gemini transcription model. For an OpenAI-compatible tool-calling provider, leave `MODEL_PROVIDER` unset and set `MODEL_BASE_URL`, `MODEL_API_KEY` and `MODEL_ID`. Put local credentials in the ignored .env.local file. Without a configured provider, Genie uses Vercel AI Gateway and needs an account enabled for Gateway calls.
 
 ```sh
 npm ci
@@ -138,6 +138,16 @@ The 40 source cases averaged 3.725 tool calls. Latencies were 9.1 s at p50 and 2
 
 Three source cases failed for task reasons, including clarification, a missing preview and a missing refusal or alternative. The original fixtures and seven scripts are preserved. The direct contract and live checkout checks covered the stricter request diet, shared ETA, atomic replacement, confirmation, and cancellation.
 
+### Model recovery rerun · 26 December 2026
+
+The first recovery run on `6682d0f` used Gemini 3.5 Flash-Lite with Gemini 3.6 Flash as fallback. It passed 29/40 source intents and 0/7 scripted cases. Seven source cases and all seven scripts encountered provider errors. The runner checked state for all 47 cases and observed zero constraint violations. Source latency was 10.6 s at p50 and 28.4 s at p95, with 3.025 mean tool calls, 254,536 input tokens and 2,419 output tokens reported. The fallback was attempted 45 times after HTTP 429 in the source run. A separate probe returned `RESOURCE_EXHAUSTED` with a retry delay of roughly 14½ hours on the primary model.
+
+The Gemini Helium and 3.1 Flash-Lite run on `4249cc0` passed 29/40 source intents, up from 23/40 before the recovery changes. The seven remaining provider failures were turn timeouts. The previously failing vague request (4) and egg exclusion (26) passed. The Delhi chicken biryani case (15) timed out in this run. An earlier recovery run explained the missing dish and still failed the supplied preview check. Delhi and Pune contain no biryani dishes, Mumbai and Hyderabad contain no desserts, and the ten-biryani fixture cannot meet its high-value expectation with its ₹400 default cap. See [catalogue evidence](docs/DATA.md).
+
+Six of seven scripted cases passed, including the explicit higher budget and two confirmations. The removal script timed out. State checks completed for all 47 cases with zero observed constraint violations. Source latency was 3.8 s at p50 and 85.2 s at p95, with 3.05 mean tool calls, 226,709 input tokens and 7,231 output tokens reported. The runner recorded 79 source fallback attempts after HTTP 429. Cost is unpriced for this mixed-model run because the runner aggregates usage across both models and excludes usage lost on failed requests.
+
+The subsequent browser changes use a single JSON reply for confirmation and direct the user to order history if that reply is interrupted. A live typed browser check verified clarification, allergen refusal, the preview, the confirmation receipt, tracking and cancellation. The live MCP smoke verified anonymous rejection, eight typed tools and profile restrictions.
+
 ### Voice pilot
 
 In Genie, choose **Record voice request**, speak for up to 12 seconds, and stop the recording. Review the editable transcript before pressing **Send**. Use **Read Genie’s reply** for playback. The microphone path submits audio for transcription only. Checkout still requires **Confirm** on the visible preview, with a separate confirmation above ₹2,000.
@@ -145,3 +155,5 @@ In Genie, choose **Record voice request**, speak for up to 12 seconds, and stop 
 Voice needs microphone permission, a browser with MediaRecorder support, and the configured Gemini account. The app sends audio to Gemini for transcription and does not store the clip. Playback uses the browser’s voices or an on-demand Gemini audio response. Typing and reading are available alongside voice.
 
 The public deployment passed a Chromium end-to-end check using synthetic speech as the microphone source. The test recovered from denied microphone permission, preserved “no peanuts” in the editable transcript, played the hosted preview, blocked dictated “yes”, and placed, tracked and cancelled the order after an on-screen confirmation. Physical microphones and other browsers remain unverified.
+
+The recovery release passed the same checkout sequence with the dedicated transcription endpoint and confirmed placement from the JSON receipt. Earlier attempts hit a connection timeout during profile setup or a delayed model turn before preview.

@@ -71,3 +71,11 @@ The eval runner now checks cart state, committed lines and confirmation linkage 
 ## Voice pilot
 
 The recorder delivers a short clip to a transcription-only route. Genie fills an editable draft because an ingredient, identifier or price can be misheard. The user sends the reviewed text through the regular authenticated chat and MCP path. The microphone cannot send confirmation. The user confirms the exact cart on screen. Replies can use browser speech or a short hosted readout when browser voices are missing. Keeping these steps separate avoids depending on a continuous realtime session or an audio model for authorization.
+
+## Provider recovery and intent fixes
+
+Genie can retry a failed model request using another Gemini model before the stream has emitted anything. Restarting the whole turn could repeat an MCP cart edit that already succeeded. Both models can still be throttled, and failover cannot recover a stream that has already started. A validated preview ends the model loop and gets its summary from the server snapshot, so a provider error generating an extra sentence cannot hide a valid cart.
+
+An open-ended request or an edit with no cart gets one question. Naming an ingredient on the active exclusion list produces a clear explanation and an offer to look for an alternative. This avoids silently drafting an unsuitable order. The name check only covers recognized ingredient words. MCP still checks the actual tags. When the catalogue lacks a named dish, Genie asks before substituting. The supplied checks for unavailable biryani and the high-value fixture remain intact.
+
+Checkout confirmation sends one JSON response because it has no model text to stream. Ordinary chat treats its completed event as final. Waiting for a connection to close after that event could discard a successful result when the connection dropped. If confirmation still loses its reply, the page points to Orders for verification before trying again.
