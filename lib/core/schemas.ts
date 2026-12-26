@@ -23,6 +23,7 @@ export const inputSchemas = {
     restaurant_query: z.string().trim().min(1).max(120).optional(),
     portions: quantity.min(1).optional(),
     prefer_spicy: z.boolean().optional(),
+    max_spice_level: z.number().int().min(0).max(5).optional(),
     include_dish: z.boolean().optional(),
     savory: z.boolean().optional(),
   }),

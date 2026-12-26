@@ -49,9 +49,13 @@ function noMatch(request:SearchRequest,city:string) {
   return `I couldn't find a safe match for ${food} in ${city} within your current limits. Would you like to try another dish?`;
 }
 
+function rupeeAmount(paise:number) {
+  return new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(paise/100);
+}
+
 function previewText(preview:Preview, context?:string) {
   const {items,total_paise,eta_min}=preview.snapshot;
-  const total=new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(total_paise/100);
+  const total=rupeeAmount(total_paise);
   return `${context??""}${items.map(item=>`${item.quantity} × ${item.name}`).join(", ")}. Total ${total}. Estimated delivery in ${eta_min} minutes. Review the cart and confirm when ready.`;
 }
 
@@ -130,7 +134,7 @@ export async function runTurn(client:Client, message:string, history:{role:"user
   if(request?.kind==="search"){
     const result=await call("search_restaurants",{
       cuisine:request.cuisine, dish_query:request.dish, restaurant_query:request.restaurant,
-      portions:request.portions, include_dish:true, prefer_spicy:request.spicy, savory:request.savory,
+      portions:request.portions, include_dish:true, prefer_spicy:request.spicy, max_spice_level:request.mild?2:undefined, savory:request.savory,
     });
     if(result.code){
       const subject=request.restaurant?`${request.restaurant} is`:
@@ -143,6 +147,11 @@ export async function runTurn(client:Client, message:string, history:{role:"user
     const matches=outputSchemas.search_restaurants.parse(result).restaurants;
     const selection=matches.find(candidate=>candidate.restaurant_id===current.restaurant_id)??matches[0];
     if(!selection?.suggested_dish){reply.text=noMatch(request,current.city);return reply;}
+    if(request.suggest){
+      reply.text=matches.slice(0,3).flatMap(({name,suggested_dish:dish})=>dish?
+        [`${dish.name} from ${name} (${rupeeAmount(dish.price_paise)}, about ${dish.eta_min} min)`]:[]).join(". ")+". Which would you like to add?";
+      return reply;
+    }
     if(current.restaurant_id&&selection.restaurant_id!==current.restaurant_id){
       reply.text=`I found a match at ${selection.name}. Would you like to replace your current cart?`;
       return reply;

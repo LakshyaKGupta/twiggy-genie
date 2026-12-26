@@ -23,6 +23,9 @@ it("flags a named ingredient excluded by the cart without blocking an explicit e
 
 it("routes ordinary search and cart edits while leaving mixed requests to the model",()=>{
   expect(simpleRequest("Find me a spicy vegetarian dinner under ₹350.")).toMatchObject({kind:"search",spicy:true,savory:true});
+  expect(simpleRequest("What Jain dishes can arrive within 30 minutes?")).toMatchObject({kind:"search",suggest:true});
+  expect(simpleRequest("Find a biryani under ₹300, no peanuts.")).toMatchObject({kind:"search",dish:"biryani"});
+  expect(simpleRequest("Suggest a mild dosa for lunch.")).toMatchObject({kind:"search",dish:"dosa",mild:true,suggest:true});
   expect(simpleRequest("Vegetable fried rice for three")).toMatchObject({kind:"search",dish:"vegetable fried rice",portions:3});
   expect(simpleRequest("Remove that.")).toEqual({kind:"remove"});
   expect(simpleRequest("Do not add D0001")).toBeUndefined();

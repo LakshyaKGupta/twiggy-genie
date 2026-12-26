@@ -7,7 +7,7 @@ export { CommerceError, normalizeAllergens } from "./rules";
 
 type Tx = TransactionSql<Record<string, never>>;
 type Args = { requested_diet?:RequestedDiet; exclude_allergens?:string[]; budget?:number; max_eta_min?:number; query?:string; cuisine?:string;
-  dish_query?:string; restaurant_query?:string; portions?:number; prefer_spicy?:boolean; include_dish?:boolean; savory?:boolean;
+  dish_query?:string; restaurant_query?:string; portions?:number; prefer_spicy?:boolean; max_spice_level?:number; include_dish?:boolean; savory?:boolean;
   veg?:boolean; max_price?:number; min_rating?:number; spice_level?:number; restaurant_id?:string; filters?:Args;
   dish_id?:string; swap_dish_id?:string; quantity?:number; replace_cart?:boolean; confirmation_id?:string; confirm_high_value?:boolean; order_id?:string };
 type Profile = { diet:string; allergens:string[]; city:string; lat:number|null; lng:number|null; default_budget_paise:number|null };
@@ -45,6 +45,7 @@ function acceptable(ctx:Context,d:Dish,r:Restaurant,a:Args) {
     (!a.dish_query||d.name.toLowerCase().includes(a.dish_query.toLowerCase())) &&
     (ctx.budget===null||d.price_paise*(a.portions??1)<=ctx.budget) && (!a.cuisine||r.cuisine.toLowerCase()===a.cuisine.toLowerCase()) &&
     (a.spice_level===undefined||d.spice_level===a.spice_level) &&
+    (a.max_spice_level===undefined||d.spice_level<=a.max_spice_level) &&
     (ctx.cart.max_eta_min===null||eta(ctx,r,d.prep_minutes)<=ctx.cart.max_eta_min);
 }
 async function browse(ctx:Context,tool:ToolName,a:Args) {

@@ -5,7 +5,7 @@ const budgetClause = /\b(?:my )?budget(?: is| of)?\s*(?:₹|rs\.?|inr)?\s*[\d,]+
 const exclusions = /\b(?:i am |i'm )?(?:allergic to|without|no)\s+(?:tree nuts?|groundnuts?|peanuts?|dairy|gluten|milk|eggs?|soy|soya|shellfish|wheat)\b|\b(?:tree nuts?|groundnuts?|peanuts?|dairy|gluten|milk|eggs?|soy|soya|shellfish|wheat)[ -]free\b/giu;
 
 export type SearchRequest = {
-  kind:"search"; portions:number; dish?:string; restaurant?:string; cuisine?:string; spicy?:boolean; savory?:boolean;
+  kind:"search"; portions:number; dish?:string; restaurant?:string; cuisine?:string; spicy?:boolean; mild?:boolean; savory?:boolean; suggest?:boolean;
 };
 type Request = SearchRequest | {kind:"remove"} | {kind:"quantity";quantity:number} |
   {kind:"add";dishId:string;quantity:number} | {kind:"menu";restaurantId:string};
@@ -29,22 +29,26 @@ export function simpleRequest(message:string):Request|undefined {
   const restaurant=/^(?:order|get (?:something|food)) from ([a-z\d][a-z\d &'-]{1,100})(?:, whatever (?:they|you) recommend)?$/i.exec(command);
   if(restaurant)return {kind:"search",portions:1,restaurant:restaurant[1]};
 
+  const suggest=/^(?:suggest|recommend|show me|what)\b/.test(lower);
   const food=lower
     .replace(/\b(?:under|within|in|up to|at most)\s*(?:₹|rs\.?|inr)?\s*[\d,]+(?:\.\d{1,2})?\s*(?:minutes?|mins?|hours?|hrs?|rupees?)?/gu," ")
     .replace(/\b(?:that arrives|can arrive|i am|i'm|please)\b/gu," ")
     .replace(/^[\s,.;]+|[\s,.;]+$/g,"")
     .replace(/[,;]+/g," ")
     .replace(/\s+/g," ").trim()
-    .replace(/^(?:find me|get me|order|i want) /,"")
+    .replace(/^(?:find me|find|get me|order|i want|suggest|recommend|show me) /,"")
     .replace(/^(?:a|an) /,"");
-  if(/^(?:a )?desserts?$/.test(food))return {kind:"search",cuisine:"Desserts",portions:1};
-  if(/^chinese(?: food| meal| dinner| lunch)?$/.test(food))return {kind:"search",cuisine:"Chinese",portions:1};
+  if(/^what (?:jain|vegetarian|veg) dishes(?: are available)?$/.test(food))return {kind:"search",portions:1,savory:true,suggest:true};
+  if(/^(?:a )?desserts?$/.test(food))return {kind:"search",cuisine:"Desserts",portions:1,suggest};
+  if(/^chinese(?: food| meal| dinner| lunch)?$/.test(food))return {kind:"search",cuisine:"Chinese",portions:1,suggest};
   const generic=/^(?:light )?(?:spicy )?(?:vegetarian |veg |jain )?(?:breakfast|lunch|dinner|meal|food|something spicy)(?: vegetarian| veg| jain)?$/.test(food);
-  if(generic)return {kind:"search",portions:1,spicy:/\bspicy\b/.test(food),savory:true};
+  if(generic)return {kind:"search",portions:1,spicy:/\bspicy\b/.test(food),savory:true,suggest};
 
-  const named=new RegExp(`^(?:(${count}) )?((?:[a-z][a-z-]* ){0,4}(?:biryanis?|dosas?|idlis?|upmas?|curr(?:y|ies)|bhaji|puris?|fried rice|noodles|thalis?))(?: for (${count})| for the office)?$`).exec(food);
+  const mild=food.startsWith("mild ");
+  const name=food.replace(/^mild /,"").replace(/ for (?:breakfast|lunch|dinner)$/,"");
+  const named=new RegExp(`^(?:(${count}) )?((?:[a-z][a-z-]* ){0,4}(?:biryanis?|dosas?|idlis?|upmas?|curr(?:y|ies)|bhaji|puris?|fried rice|noodles|thalis?))(?: for (${count})| for the office)?$`).exec(name);
   if(!named||named[1]&&named[3])return;
   const dish=named[2].replace(/curries$/,"curry").replace(/(biryani|dosa|idli|upma|puri|thali)s$/,"$1");
   if(/\b(?:no|not|or|and|other|avoid|without|against|less|more|different)\b/.test(dish))return;
-  return {kind:"search",dish,portions:amount(named[1]??named[3])};
+  return {kind:"search",dish,portions:amount(named[1]??named[3]),mild,suggest};
 }
