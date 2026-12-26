@@ -18,8 +18,8 @@ export async function POST(req:Request){
     await limit(req,"speech:"+user,6);
     const google=createGoogleGenerativeAI({apiKey:process.env.MODEL_API_KEY});
     const {audio}=await generateSpeech({
-      model:google.speech("gemini-2.5-flash-preview-tts"),
-      text,voice:"Kore",maxRetries:0,abortSignal:AbortSignal.any([req.signal,AbortSignal.timeout(20000)]),
+      model:google.speech("gemini-3.8-flash-lite-tts"),
+      text,voice:"Kore",maxRetries:1,abortSignal:AbortSignal.any([req.signal,AbortSignal.timeout(20000)]),
     });
     return new Response(new Uint8Array(audio.uint8Array),{
       headers:{"content-type":audio.mediaType,"cache-control":"no-store"},
