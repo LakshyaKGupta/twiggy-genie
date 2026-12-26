@@ -16,7 +16,10 @@ When enough information is given, search, inspect a menu, add a sensible dish an
 
 export function statedBudget(text:string) {
   const pattern=/(?:\b(?:budget(?:\s+(?:is|of|to))?|under|up to|at most|maximum|max|within|limit(?:\s+of)?)\s*(?:₹|rs\.?|inr)?\s*)([\d,]+(?:\.\d{1,2})?)(?![\d.]|\s*(?:minutes?|mins?|hours?|km|items?)\b)/gi;
-  const match=[...text.matchAll(pattern)].at(-1);
+  const match=[...text.matchAll(pattern)].filter(part=>{
+    const prefix=text.slice(0,part.index).split(/[.!?;,]/).at(-1)??"";
+    return !/\b(?:do not|don't|never)\s+(?:raise|increase|change|set)\b/i.test(prefix);
+  }).at(-1);
   return match ? Number(match[1].replaceAll(",","")) : undefined;
 }
 // Jain eligibility is already enforced by the catalogue. A generic diet
@@ -59,6 +62,7 @@ export async function runTurn(client:Client, message:string, history:{role:"user
     else{reply.orderId=String(result.order_id);reply.text="Order placed. You can follow its progress in Orders.";}
     return reply;
   }
+  const wantsSwap=/\b(?:swap|substitute)\b|\breplace\s+(?!my cart\b|the cart\b).+\s+with\b/i.test(message);
   const catalog=await client.listTools();
   const tools=Object.fromEntries(catalog.tools.filter(t=>["search_restaurants","get_menu","view_cart","add_to_cart","preview_order","track_order"].includes(t.name)).map(t=>[t.name,dynamicTool({
     description:t.description,inputSchema:jsonSchema(t.inputSchema as Parameters<typeof jsonSchema>[0]),
@@ -70,8 +74,8 @@ export async function runTurn(client:Client, message:string, history:{role:"user
         if(args.filters&&typeof args.filters==="object")cleanJainFilters(args.filters as Record<string,unknown>,cart.requested_diet??cart.diet);
       }
       delete args.budget;
-      if(t.name==="add_to_cart" && /\b(?:swap|substitute)\b/i.test(message) && !args.swap_dish_id)
-        return {code:"INVALID_INPUT",message:"Use swap_dish_id to replace an existing cart item in one call."};
+      if(t.name==="add_to_cart" && wantsSwap!==Boolean(args.swap_dish_id))
+        return {code:"INVALID_INPUT",message:wantsSwap?"Use swap_dish_id for a swap in one call.":"Only use swap_dish_id on a requested swap."};
       if(args.replace_cart&&!/\b(?:replace|clear|discard) (?:my |the |current )?cart\b/i.test(message))
         return {code:"CART_CONFLICT",message:"Ask the customer to explicitly replace their cart."};
       return call(t.name,args);
