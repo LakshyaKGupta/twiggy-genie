@@ -39,3 +39,16 @@ The chat server owns the confirmation button and strict yes handling. The model 
 ## Phase 7 · Verification
 
 Local and deployed checks are tracked separately. The direct MCP run exposed timestamp and JSON conversions that passed static checking. Real-agent results require the model provider to accept calls. A provider error is a failed evaluation, never a successful refusal.
+
+## Submission verification · Gateway and browser checkout
+
+A model request with a fresh Vercel credential returned HTTP 403. The Gateway required a card before it would unlock free credits. Changing the model slug gave the same result. The production deployment now uses an existing Groq credential stored as a sensitive environment variable. A tool-call probe confirmed that credential before it was configured on Vercel.
+
+The model understood how to add a dish by its unique ID after the prompt explicitly described that path. An earlier attempt asked for the restaurant even though the dish ID was enough. The commerce tool still checks the profile, prices and hours. The model never gains access to placement.
+
+The first production browser run exposed a missing REST route. Genie had used MCP to add the dosa to the cart, but the cart panel got HTTP 404 when it refreshed. The REST handler now calls the same commerce function as MCP. In the browser rerun, the ₹343 preview was confirmed, the tracking page opened, and the order was cancelled. The Inspector CLI and Claude-compatible stdio bridge also connected to production.
+
+
+Groq's daily request quota eventually returned 429. The direct provider integration worked during live checkout, but model availability changed under the full suite. The native Gemini integration passed more of the supplied cases, so it became the production provider. The README reports both complete attempts and preserves the provider-denied cases as failures.
+
+One Jain request searched for “Jain lunch” as a dish name and another searched for a cuisine named “Jain.” Both returned zero results even though suitable dishes existed. In the final revision, Genie receives the authenticated profile and removes a generic Jain keyword when the profile already enforces Jain. The specific dish term and allergen exclusions still reach MCP. A direct catalogue test verified eligible Jain, gluten-filtered choices. A quota error can still stop the model before it previews a safe result.
