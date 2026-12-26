@@ -111,7 +111,8 @@ function orderView(row:Order,now:Date) {
 async function perform(ctx:Context,tool:ToolName,a:Args) {
   const {tx,cart,userId,now}=ctx;
   if(tool==="search_restaurants"||tool==="get_menu") return browse(ctx,tool,a);
-  if(tool==="view_cart") return snapshot(ctx,false);
+  if(tool==="view_cart") return {...await snapshot(ctx,false),
+    city:ctx.profile.city,diet:ctx.profile.diet,restaurant_name:ctx.restaurants.find(r=>r.id===cart.restaurant_id)?.name};
   if(tool==="add_to_cart") return edit(ctx,a);
   if(tool==="track_order"||tool==="cancel_order") {
     const [row]=await tx<Order[]>`SELECT * FROM orders WHERE id=${a.order_id!} AND user_id=${userId} FOR UPDATE`;

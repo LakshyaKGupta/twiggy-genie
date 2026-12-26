@@ -42,7 +42,8 @@ const order = z.object({ order_id: id, status: z.enum(["PLACED","ACCEPTED","PREP
 export const outputSchemas = {
   search_restaurants: z.object({ restaurants: z.array(restaurant) }),
   get_menu: z.object({ restaurant_id: id, dishes: z.array(dishSchema), hidden_count: z.number() }),
-  add_to_cart: cartSchema, view_cart: cartSchema,
+  add_to_cart: cartSchema,
+  view_cart: cartSchema.extend({city:z.string(),diet:z.string(),restaurant_name:z.string().optional()}),
   preview_order: z.object({ confirmation_id: id, snapshot: cartSchema, expires_at: z.string(), flags: z.array(z.string()) }),
   place_order: order, track_order: order, cancel_order: order,
 };
