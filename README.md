@@ -16,6 +16,8 @@ Order from a catalogue of 120 restaurants and 3,000 dishes across six cities.
 - **What you built** Copy the three lines from [the submission description](docs/SUBMISSION.txt).
 - **Walkthrough** Use [the walkthrough notes](docs/WALKTHROUGH.md) to explain why confirmation is enforced on the server, when Genie asks or acts, and what changed after an eval failure.
 
+The [final submission snapshot](https://github.com/LakshyaKGupta/twiggy-genie/tree/submission-2026-12-27-final) includes the animated homepage and account form fix. A fresh mobile browser session verified signup, onboarding, draft handoff, a ₹343 Genie order, tracking, cancellation, order history and returning login. The live MCP smoke check passed separately in Inspector and the official SDK.
+
 The brief closes on 27 December 2026 at 11:59 PM IST. The planned submission time is 9 PM IST. The form locks the links on submission and asks the entrant to confirm their authorship and understanding. Keep the deployment and model account available for grading through 31 January.
 
 ## Local setup

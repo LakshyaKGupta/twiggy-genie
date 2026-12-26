@@ -13,3 +13,6 @@ The local website is served on loopback port 3000 using ordinary time. The local
 The README submission section contains the three form entries and links to the walkthrough. The Git tag `submission-2026-12-27` identifies the public submission snapshot.
 
 The homepage redesign adds a public four-section experience at /, a dedicated ordering route at /genie, and original WebP food illustrations. Login and onboarding land in Genie, and homepage suggestions carry an editable draft through that flow. The existing submission tag identifies the earlier checked version.
+
+
+Final submission verification passed on the production alias. Fresh browser signup, profile setup, prompt handoff, confirmation of a ₹343 Mysore Masala Dosa, tracking, cancellation, history and returning login passed. Signup and profile forms now wait for hydration before enabling submit. The live Inspector and SDK checks covered typed tool listing, bearer authentication, diet/allergen filtering, cross-user rejection, replay, placement, tracking and cancellation. Clean-clone install, seed, build and tests passed along with the dedicated MCP contract checks. The tag submission-2026-12-27-final identifies the updated snapshot. No grading form was submitted.
