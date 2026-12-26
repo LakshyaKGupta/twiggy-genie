@@ -4,7 +4,7 @@ import type {Client} from "@modelcontextprotocol/client";
 import {z} from "zod";
 import {namedAllergen, statedRestrictions} from "./restrictions";
 import {outputSchemas} from "../core/schemas";
-import {chatModel, providerFailure} from "./model";
+import {configuredModel, providerFailure} from "./model";
 
 export const previewSchema=outputSchemas.preview_order.extend({second:z.boolean().default(false)});
 export type Preview=z.infer<typeof previewSchema>;
@@ -97,7 +97,7 @@ export async function runTurn(client:Client, message:string, history:{role:"user
       return call(t.name,args);
     }
   })]));
-  const model=chatModel(status=>(reply.providerFallbacks??=[]).push(status));
+  const model=configuredModel(status=>(reply.providerFallbacks??=[]).push(status));
   try {
     const result=streamText({model,system:prompt+"\nCurrent cart: "+JSON.stringify(cart),tools,
       messages:[...history,{role:"user",content:message}],stopWhen:[stepCountIs(8),()=>reply.preview!==null],

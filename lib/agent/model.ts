@@ -8,28 +8,34 @@ export function providerFailure(error:unknown):string {
   return error instanceof Error?error.name:"ModelError";
 }
 
-export function chatModel(onFallback:(status:number)=>void) {
+export function configuredModel(onFallback:(status:number)=>void=()=>{}) {
   const modelId=process.env.MODEL_ID;
   const baseURL=process.env.MODEL_BASE_URL;
   const apiKey=process.env.MODEL_API_KEY;
   if(process.env.MODEL_PROVIDER==="google"&&apiKey){
     const google=createGoogleGenerativeAI({apiKey});
-    const primary=google(modelId&&modelId!=="gemini-2.5-flash"?modelId:"gemini-3.5-flash-lite");
-    const fallbackId=process.env.MODEL_FALLBACK_ID??"gemini-3.6-flash";
+    const primary=google(modelId==="gemini-2.5-flash"?"gemini-3.5-flash-lite":modelId||"gemini-helium");
+    const fallbackId=process.env.MODEL_FALLBACK_ID??"gemini-3.1-flash-lite";
     if(!fallbackId||fallbackId===primary.modelId)return primary;
     const fallback=google(fallbackId);
+    async function recover<T>(start:()=>PromiseLike<T>,retry:()=>PromiseLike<T>,signal?:AbortSignal){
+      try{return await start();}
+      catch(error){
+        if(!APICallError.isInstance(error)||!error.statusCode||
+          ![429,500,502,503,504].includes(error.statusCode)||signal?.aborted)throw error;
+        onFallback(error.statusCode);
+        return retry();
+      }
+    }
     return wrapLanguageModel({model:primary,middleware:{
       specificationVersion:"v4",
-      async wrapStream({doStream,params}){
-        try{return await doStream();}
-        catch(error){
-          if(!APICallError.isInstance(error)||!error.statusCode||
-            ![429,500,502,503,504].includes(error.statusCode)||params.abortSignal?.aborted)throw error;
-          onFallback(error.statusCode);
-          // A failed stream start has emitted no tools. Keep the completed
-          // steps in the SDK's prompt and retry only this model step.
-          return fallback.doStream(params);
-        }
+      wrapStream({doStream,params}){
+        // A failed stream start has emitted no tools. Keep completed steps in
+        // the SDK's prompt and retry only this model step.
+        return recover(doStream,()=>fallback.doStream(params),params.abortSignal);
+      },
+      wrapGenerate({doGenerate,params}){
+        return recover(doGenerate,()=>fallback.doGenerate(params),params.abortSignal);
       },
     }});
   }
