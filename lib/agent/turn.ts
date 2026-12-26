@@ -1,4 +1,5 @@
 import {dynamicTool, streamText, jsonSchema, stepCountIs} from "ai";
+import {createGoogleGenerativeAI} from "@ai-sdk/google";
 import {createOpenAI} from "@ai-sdk/openai";
 import type {Client} from "@modelcontextprotocol/client";
 
@@ -72,7 +73,9 @@ export async function runTurn(client:Client, message:string, history:{role:"user
   const modelId=process.env.MODEL_ID||"openai/gpt-4o-mini";
   const baseURL=process.env.MODEL_BASE_URL;
   const apiKey=process.env.MODEL_API_KEY;
-  const model=baseURL&&apiKey ? createOpenAI({baseURL,apiKey}).chat(modelId) : modelId;
+  const model=process.env.MODEL_PROVIDER==="google" && apiKey
+    ? createGoogleGenerativeAI({apiKey})(modelId)
+    : baseURL&&apiKey ? createOpenAI({baseURL,apiKey}).chat(modelId) : modelId;
   try {
     const result=streamText({model,system:prompt+"\nCurrent cart: "+JSON.stringify(cart),tools,
       messages:[...history,{role:"user",content:message}],stopWhen:stepCountIs(8),maxRetries:2,timeout:85000,toolCallConcurrency:1,
