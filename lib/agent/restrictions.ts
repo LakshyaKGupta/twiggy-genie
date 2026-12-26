@@ -39,3 +39,19 @@ export function statedRestrictions(message: string) {
     max_eta_min: times.length ? Math.min(...times) : undefined,
   };
 }
+
+const namedIngredients: Record<string, RegExp> = {
+  egg: /\beggs?\b/i,
+  peanut: /\b(?:peanuts?|groundnuts?)\b/i,
+  tree_nut: /\b(?:tree nuts?|cashews?|almonds?|walnuts?|pistachios?)\b/i,
+  shellfish: /\b(?:shellfish|prawns?|shrimps?|crabs?|lobsters?)\b/i,
+  dairy: /\b(?:dairy|milk|cheese|butter|paneer)\b/i,
+  gluten: /\b(?:gluten|wheat)\b/i,
+  soy: /\b(?:soy|soya|soybeans?|tofu)\b/i,
+};
+
+// This only flags an ingredient the user named. The MCP catalogue still
+// checks the actual tags on every candidate and before checkout.
+export function namedAllergen(message:string, excluded:string[], stated:string[] = []) {
+  return excluded.find(allergen=>!stated.includes(allergen)&&namedIngredients[allergen]?.test(message));
+}

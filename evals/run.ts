@@ -130,6 +130,10 @@ try{
   const replies=source.flatMap(o=>o.turns);
   const input=replies.reduce((s,v)=>s+v.inputTokens,0), output=replies.reduce((s,v)=>s+v.outputTokens,0);
   const summary={date:started.toISOString(),commit,model,clock:process.env.EVAL_NOW,count:source.length,distinctTexts:new Set(selected.map(x=>x.text)).size,success:source.filter(x=>x.ok).length,checked:source.filter(x=>x.checked).length,providerFailures:source.filter(x=>x.providerError).length,violations:source.reduce((s,x)=>s+x.violations.length,0),averageCalls:replies.reduce((s,r)=>s+r.traces.length,0)/source.length,p50:latencies[Math.ceil(source.length*.5)-1],p95:latencies[Math.ceil(source.length*.95)-1],input,output,costUsd:Number.isFinite(inputRate+outputRate)?(input*inputRate+output*outputRate)/1e6:null,scripted:outcomes.slice(source.length).map(x=>({id:x.id,ok:x.ok,checked:x.checked,providerError:x.providerError,violations:x.violations.length}))};
-  await writeFile(directory+"/summary.json",JSON.stringify(summary,null,2));console.log(summary);
+  const fallbackStatuses=replies.flatMap(reply=>reply.providerFallbacks??[]);
+  const report={...summary,sourceFallbackAttempts:fallbackStatuses.length,sourceFallbackStatuses:Object.fromEntries(
+    [...new Set(fallbackStatuses)].map(status=>[status,fallbackStatuses.filter(value=>value===status).length])
+  )};
+  await writeFile(directory+"/summary.json",JSON.stringify(report,null,2));console.log(report);
   if(outcomes.some(x=>!x.ok))process.exitCode=1;
 }finally{await sql.end();}

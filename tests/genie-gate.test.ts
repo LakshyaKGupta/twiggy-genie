@@ -1,9 +1,23 @@
 import {describe,it,expect} from "vitest";
-import {cleanJainFilters,isYes,statedBudget} from "../lib/agent/turn";
+import {clarification,cleanJainFilters,isYes,statedBudget} from "../lib/agent/turn";
+import {namedAllergen,statedRestrictions} from "../lib/agent/restrictions";
 
 describe("human confirmation",()=>{
   it.each(["yes"," Confirm ","HAAN"])("accepts the entire reply %s",s=>expect(isYes(s)).toBe(true));
   it.each(["yes but make it two","yes?","please confirm","yesterday","confirm 2","do not confirm"])("keeps %s out of placement",s=>expect(isYes(s)).toBe(false));
+});
+
+it("asks before acting on a vague request or a quantity edit without a cart",()=>{
+  expect(clarification("Please suggest something tasty.",false,false)).toBe("What kind of food would you like?");
+  expect(clarification("Make it three!",false,true)).toBe("Which dish would you like to add or change?");
+  expect(clarification("Make it three!",true,true)).toBeUndefined();
+  expect(clarification("Something tasty under 300",false,false)).toBeUndefined();
+});
+
+it("flags a named ingredient excluded by the cart without blocking an explicit exclusion",()=>{
+  expect(namedAllergen("Shrimp noodles",["shellfish"])).toBe("shellfish");
+  const text="Noodles without shrimp";
+  expect(namedAllergen(text,["shellfish"],statedRestrictions(text).exclude_allergens)).toBeUndefined();
 });
 describe("user-stated monetary cap",()=>{
   it.each([["under 300 that arrives in 30 minutes",300],["my budget is ₹2,500",2500],["within 30 minutes",undefined],["make it two",undefined],["order 10 paneer biryanis",undefined],["do not raise my budget to 500",undefined],["Keep it under ₹300.",300]])("extracts the budget in %s",(text,amount)=>expect(statedBudget(String(text))).toBe(amount));
