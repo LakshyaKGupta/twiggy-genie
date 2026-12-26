@@ -16,7 +16,7 @@ Order from a catalogue of 120 restaurants and 3,000 dishes across six cities.
 - **What you built** Copy the three lines from [the submission description](docs/SUBMISSION.txt).
 - **Walkthrough** Use [the walkthrough notes](docs/WALKTHROUGH.md) to explain why confirmation is enforced on the server, when Genie asks or acts, and what changed after an eval failure.
 
-The [final submission snapshot](https://github.com/LakshyaKGupta/twiggy-genie/tree/submission-2026-12-27-final) includes the animated homepage and account form fix. A fresh mobile browser session verified signup, onboarding, draft handoff, a ₹343 Genie order, tracking, cancellation, order history and returning login. The live MCP smoke check passed separately in Inspector and the official SDK.
+The [final submission snapshot](https://github.com/LakshyaKGupta/twiggy-genie/tree/submission-2026-12-27-release) includes the request guardrails, eval results and voice pilot. Fresh browser sessions on the public site verified signup, onboarding, chat checkout, tracking and cancellation. The live MCP smoke check passed separately in Inspector and the official SDK.
 
 The brief closes on 27 December 2026 at 11:59 PM IST. The planned submission time is 9 PM IST. The form locks the links on submission and asks the entrant to confirm their authorship and understanding. Keep the deployment and model account available for grading through 31 January.
 
@@ -143,3 +143,5 @@ Three source cases failed for task reasons, including clarification, a missing p
 In Genie, choose **Record voice request**, speak for up to 12 seconds, and stop the recording. Review the editable transcript before pressing **Send**. Use **Read Genie’s reply** for playback. The microphone path submits audio for transcription only. Checkout still requires **Confirm** on the visible preview, with a separate confirmation above ₹2,000.
 
 Voice needs microphone permission, a browser with MediaRecorder support, and the configured Gemini account. The app sends audio to Gemini for transcription and does not store the clip. Playback uses the browser’s voices or an on-demand Gemini audio response. Typing and reading are available alongside voice.
+
+The public deployment passed a Chromium end-to-end check using synthetic speech as the microphone source. The test recovered from denied microphone permission, preserved “no peanuts” in the editable transcript, played the hosted preview, blocked dictated “yes”, and placed, tracked and cancelled the order after an on-screen confirmation. Physical microphones and other browsers remain unverified.

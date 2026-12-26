@@ -22,3 +22,5 @@ Request guardrail update adds migration 002 for temporary diet, tighter ETA acro
 The full guardrail run on 325d77c attempted all 40 source intents and seven scripted cases. It passed 23 source and all seven scripted cases, with 14 source provider errors and zero observed violations across all 47 checked states. Live checkout also verified explicit request restrictions and clarification for an unsupported allergen.
 
 The voice pilot records a short clip, sends it to a bounded authenticated transcription route and fills an editable draft. Speech uses the browser or the hosted playback fallback. A local Chromium test with synthetic speech exercised actual recording and transcription, decoded and played hosted audio, blocked dictated yes, then confirmed, tracked and cancelled on screen.
+
+The public deployment passed the same voice checkout in Chromium with a synthetic microphone source and an initial permission denial. Hosted audio decoded and started playback. Physical microphones and other browsers remain unverified. The submission snapshot is tagged `submission-2026-12-27-release`. The entrant still needs to submit the form and complete the walkthrough.
