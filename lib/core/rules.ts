@@ -41,3 +41,11 @@ export function travelMinutes(a:number,b:number,c:number,d:number) {
   if(!Number.isFinite(speed)||speed<=0) throw new Error("Invalid travel speed configuration");
   return Math.ceil(2*6371*Math.asin(Math.sqrt(Math.min(1,hav)))*60/speed);
 }
+
+
+export type RequestedDiet = "eggetarian" | "veg" | "jain";
+
+export function tighterDiet(first: RequestedDiet | null, second: RequestedDiet | null): RequestedDiet | null {
+  const diets: RequestedDiet[] = ["eggetarian", "veg", "jain"];
+  return diets[Math.max(first ? diets.indexOf(first) : -1, second ? diets.indexOf(second) : -1)] ?? null;
+}

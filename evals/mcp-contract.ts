@@ -9,9 +9,9 @@ assert.ok(["localhost","127.0.0.1"].includes(base.hostname), "Run fixture checks
 const {sql} = await import("../db/client");
 const endpoint = new URL("/mcp",base);
 const clients: Awaited<ReturnType<typeof connectCommerce>>[] = [];
-async function customer() {
+async function customer(diet="veg") {
   const response = await fetch(new URL("/api/eval/token",base), {method:"POST",headers:{"content-type":"application/json"},
-    body:JSON.stringify({city:"Bengaluru",diet:"veg",allergens:["tree_nut"],budget:500})});
+    body:JSON.stringify({city:"Bengaluru",diet,allergens:["tree_nut"],budget:500})});
   assert.equal(response.status,200);
   const {token} = await response.json();
   const client=await connectCommerce(endpoint,token);
@@ -32,6 +32,22 @@ async function call<K extends ToolName>(client: typeof clients[number],name:K,ar
 try {
   assert.equal((await fetch(endpoint,{method:"POST"})).status,401);
   const a=await customer(), b=await customer();
+  const flexible=await customer("nonveg");
+  const shared=await connectCommerce(endpoint,flexible.token); clients.push(shared);
+  await call(flexible.client,"view_cart",{requested_diet:"veg",max_eta_min:60});
+  const tightened=await call(shared,"view_cart",{requested_diet:"eggetarian",max_eta_min:120});
+  assert.equal(tightened.requested_diet,"veg");
+  assert.equal(tightened.max_eta_min,60);
+  await call(shared,"add_to_cart",{dish_id:"D0002",quantity:1},"DIET_VIOLATION");
+  await call(shared,"add_to_cart",{dish_id:"D0001",quantity:1});
+  await call(shared,"add_to_cart",{dish_id:"D0002",quantity:1,swap_dish_id:"D0001"},"DIET_VIOLATION");
+  const afterSwap=await call(shared,"view_cart");
+  assert.equal((afterSwap.items as {dish_id:string}[])[0]?.dish_id,"D0001");
+  const ready=await call(shared,"preview_order");
+  await call(shared,"view_cart",{max_eta_min:1});
+  await call(shared,"place_order",{confirmation_id:ready.confirmation_id},"CONFIRMATION_INVALID");
+  await call(shared,"preview_order",{},"ETA_EXCEEDED");
+
   const other=await connectCommerce(endpoint,a.token); clients.push(other);
   const list=await a.client.listTools();
   assert.deepEqual(list.tools.map(t=>t.name).sort(),Object.keys(outputSchemas).sort());

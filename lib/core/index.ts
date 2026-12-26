@@ -1,17 +1,17 @@
 import type { TransactionSql } from "postgres";
 import { sql } from "../../db/client";
 import { inputSchemas, outputSchemas, type ToolName } from "./schemas";
-import { CommerceError, normalizeAllergens, safety, schedule, travelMinutes } from "./rules";
+import { CommerceError, normalizeAllergens, safety, schedule, travelMinutes, tighterDiet, type RequestedDiet } from "./rules";
 export { inputSchemas, outputSchemas, toolNames, type ToolName } from "./schemas";
 export { CommerceError, normalizeAllergens } from "./rules";
 
 type Tx = TransactionSql<Record<string, never>>;
-type Args = { exclude_allergens?:string[]; budget?:number; max_eta_min?:number; query?:string; cuisine?:string;
+type Args = { requested_diet?:RequestedDiet; exclude_allergens?:string[]; budget?:number; max_eta_min?:number; query?:string; cuisine?:string;
   veg?:boolean; max_price?:number; min_rating?:number; spice_level?:number; restaurant_id?:string; filters?:Args;
-  dish_id?:string; quantity?:number; replace_cart?:boolean; confirmation_id?:string; confirm_high_value?:boolean; order_id?:string };
+  dish_id?:string; swap_dish_id?:string; quantity?:number; replace_cart?:boolean; confirmation_id?:string; confirm_high_value?:boolean; order_id?:string };
 type Profile = { diet:string; allergens:string[]; city:string; lat:number|null; lng:number|null; default_budget_paise:number|null };
 type Cart = { id:string; version:number; restaurant_id:string|null; exclude_allergens:string[]; request_budget_paise:number|null;
-  max_eta_min:number|null; last_activity_at:Date };
+  max_eta_min:number|null; requested_diet:RequestedDiet|null; last_activity_at:Date };
 type Restaurant = {id:string; name:string; city:string; cuisine:string; rating:number; lat:number; lng:number; open_hours:string; is_open:boolean};
 type Dish = {id:string; restaurant_id:string; name:string; veg_type:string; jain_friendly:boolean; allergens:string[];
   price_paise:number; prep_minutes:number; spice_level:number; rating:number};
@@ -32,8 +32,12 @@ function getRestaurant(ctx:Context,id:string|null) {
 function eta(ctx:Context,r:Restaurant,prep:number) {
   return prep+travelMinutes(ctx.lat,ctx.lng,r.lat,r.lng);
 }
+function checkSafety(ctx:Context,dish:Dish) {
+  safety(dish,ctx.profile.diet,ctx.excluded);
+  if(ctx.cart.requested_diet) safety(dish,ctx.cart.requested_diet,ctx.excluded);
+}
 function acceptable(ctx:Context,d:Dish,r:Restaurant,a:Args) {
-  try { safety(d,ctx.profile.diet,ctx.excluded); } catch(e) { if(e instanceof CommerceError) return false; throw e; }
+  try { checkSafety(ctx,d); } catch(e) { if(e instanceof CommerceError) return false; throw e; }
   const query=a.query?.toLowerCase();
   return (!query||[r.name,r.cuisine,d.name].some(s=>s.toLowerCase().includes(query))) &&
     (!a.veg||d.veg_type==="veg") && (a.max_price===undefined||d.price_paise<=Math.round(a.max_price*100)) &&
@@ -70,26 +74,32 @@ async function snapshot(ctx:Context,strict:boolean) {
       requireOpen([r],ctx.now);
       for(const d of rows) {
         if(d.restaurant_id!==cart.restaurant_id) fail("CART_CONFLICT","Cart items must come from one restaurant.");
-        safety(d,ctx.profile.diet,ctx.excluded);
+        checkSafety(ctx,d);
       }
       if(ctx.budget!==null && total>ctx.budget) fail("BUDGET_EXCEEDED","Cart exceeds the active budget.","Remove items or explicitly set a different budget.");
       if(cart.max_eta_min!==null && minutes>cart.max_eta_min) fail("ETA_EXCEEDED","Cart exceeds the requested ETA.");
     } catch(e) { if(strict||!(e instanceof CommerceError)) throw e; warnings.push(e.code); }
   } else if(strict) fail("EMPTY_CART","Add a dish before previewing an order.");
   return {cart_id:cart.id,version:cart.version,restaurant_id:cart.restaurant_id,items:rows.map(d=>({dish_id:d.id,name:d.name,quantity:d.quantity,price_paise:d.price_paise})),
-    total_paise:total,eta_min:minutes,exclude_allergens:ctx.excluded,warnings};
+    total_paise:total,eta_min:minutes,requested_diet:cart.requested_diet,max_eta_min:cart.max_eta_min,exclude_allergens:ctx.excluded,warnings};
 }
 async function edit(ctx:Context,a:Args) {
   const {tx,cart}=ctx;
   const [d]=await tx<Dish[]>`SELECT * FROM dishes WHERE id=${a.dish_id!} FOR SHARE`;
   if(!d) fail("NOT_FOUND","Dish unavailable.");
   const n=a.quantity!;
+  if(a.swap_dish_id){
+    if(!n||a.swap_dish_id===d.id||a.replace_cart||cart.restaurant_id!==d.restaurant_id)
+      fail("INVALID_INPUT","Choose a different dish from this cart's restaurant to swap.");
+    const removed=await tx`DELETE FROM cart_items WHERE cart_id=${cart.id} AND dish_id=${a.swap_dish_id}`;
+    if(!removed.count)fail("NOT_FOUND","The dish to swap is no longer in the cart.");
+  }
   if(n===0) {
     const result=await tx`DELETE FROM cart_items WHERE cart_id=${cart.id} AND dish_id=${d.id}`;
     if(!result.count) return snapshot(ctx,false);
   } else {
     const r=getRestaurant(ctx,d.restaurant_id);
-    requireOpen([r],ctx.now); safety(d,ctx.profile.diet,ctx.excluded);
+    requireOpen([r],ctx.now); checkSafety(ctx,d);
     if(cart.restaurant_id && cart.restaurant_id!==r.id) {
       if(!a.replace_cart) fail("CART_CONFLICT","Your cart belongs to another restaurant.","Confirm cart replacement first.");
       await tx`DELETE FROM cart_items WHERE cart_id=${cart.id}`;
@@ -150,7 +160,7 @@ async function perform(ctx:Context,tool:ToolName,a:Args) {
   await tx`INSERT INTO order_items(order_id,dish_id,quantity,price_paise) SELECT ${order.id},i.dish_id,i.quantity,d.price_paise FROM cart_items i JOIN dishes d ON d.id=i.dish_id WHERE cart_id=${cart.id}`;
   await tx`UPDATE confirmations SET consumed_at=${now.toISOString()} WHERE id=${c.id}`;
   await tx`DELETE FROM cart_items WHERE cart_id=${cart.id}`;
-  await tx`UPDATE carts SET restaurant_id=NULL,exclude_allergens='{}',request_budget_paise=NULL,max_eta_min=NULL,version=version+1 WHERE id=${cart.id}`;
+  await tx`UPDATE carts SET restaurant_id=NULL,exclude_allergens='{}',request_budget_paise=NULL,max_eta_min=NULL,requested_diet=NULL,version=version+1 WHERE id=${cart.id}`;
   return orderView(order,now);
 }
 
@@ -171,11 +181,13 @@ export async function invoke(userId:string,toolName:ToolName,input:unknown,optio
     const prev=idle?[]:cart.exclude_allergens;
     const restrictions=normalizeAllergens([...prev,...additions]);
     const requestBudget=args.budget===undefined?(idle?null:cart.request_budget_paise):Math.round(args.budget*100);
-    const etaLimit=args.max_eta_min??(idle?null:cart.max_eta_min);
+    const requestedDiet=tighterDiet(tighterDiet(idle?null:cart.requested_diet,raw.requested_diet??null),raw.filters?.requested_diet??null);
+    const etaBounds=[idle?null:cart.max_eta_min,raw.max_eta_min,raw.filters?.max_eta_min].filter((value): value is number=>value!=null);
+    const etaLimit=etaBounds.length?Math.min(...etaBounds):null;
     const changed=idle||JSON.stringify(restrictions)!==JSON.stringify(cart.exclude_allergens)||
-      requestBudget!==cart.request_budget_paise || etaLimit!==cart.max_eta_min;
+      requestBudget!==cart.request_budget_paise || etaLimit!==cart.max_eta_min || requestedDiet!==cart.requested_diet;
     const [current]=await tx<Cart[]>`UPDATE carts SET last_activity_at=${now.toISOString()},exclude_allergens=ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(restrictions)}::jsonb)),
-      request_budget_paise=${requestBudget},max_eta_min=${etaLimit},version=version+${changed?1:0} WHERE id=${cart.id} RETURNING *`;
+      request_budget_paise=${requestBudget},max_eta_min=${etaLimit},requested_diet=${requestedDiet},version=version+${changed?1:0} WHERE id=${cart.id} RETURNING *`;
     const restaurants=await tx<Restaurant[]>`SELECT * FROM restaurants WHERE city=${profile.city} FOR SHARE`;
     const centroid=(key:"lat"|"lng")=>restaurants.reduce((sum,r)=>sum+r[key],0)/restaurants.length;
     const coords=profile.lat!==null&&profile.lng!==null;

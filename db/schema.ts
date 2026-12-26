@@ -42,7 +42,7 @@ export const dishes = pgTable("dishes", {
 export const carts = pgTable("carts", {
   id: id(), userId: userId().unique(), restaurantId: text("restaurant_id").references(() => restaurants.id),
   version: integer("version").notNull().default(0), excludeAllergens: text("exclude_allergens").array().notNull().default([]),
-  requestBudgetPaise: integer("request_budget_paise"), maxEtaMin: integer("max_eta_min"),
+  requestBudgetPaise: integer("request_budget_paise"), maxEtaMin: integer("max_eta_min"), requestedDiet: text("requested_diet"),
   lastActivityAt: instant("last_activity_at").notNull().defaultNow(),
 });
 export const cartItems = pgTable("cart_items", {

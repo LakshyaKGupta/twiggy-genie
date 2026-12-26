@@ -33,17 +33,21 @@ try {
   const dishes = z.array(dish).length(3000).parse(
     await reviewedFile("dishes", "c83e1dea36bc499cc46e5b01205694a7c3315d16720ab6caea08b3ed15b15c23"))
     .map(({ price, ...item }) => ({ ...item, price_paise: price * 100 }));
-  const migration = await readFile(new URL("./migrations/001_initial.sql", import.meta.url), "utf8");
-  const digest = createHash("sha256").update(migration).digest("hex");
+  const migrations = ["001_initial.sql", "002_cart_diet.sql"];
   await sql.begin(async tx => {
     await tx`select pg_advisory_xact_lock(82457001)`;
     await tx`create table if not exists schema_migrations (version integer primary key, checksum text not null)`;
-    const [previous] = await tx`select checksum from schema_migrations where version = 1`;
-    if (!previous) {
-      await tx.unsafe(migration).simple();
-      await tx`insert into schema_migrations values (1, ${digest})`;
-    } else if (previous.checksum !== digest) {
-      throw new Error("Migration 1 changed after it was applied. Add a new migration.");
+    for (const [index, name] of migrations.entries()) {
+      const version = index + 1;
+      const migration = await readFile(new URL("./migrations/" + name, import.meta.url), "utf8");
+      const digest = createHash("sha256").update(migration).digest("hex");
+      const [previous] = await tx`select checksum from schema_migrations where version = ${version}`;
+      if (!previous) {
+        await tx.unsafe(migration).simple();
+        await tx`insert into schema_migrations values (${version}, ${digest})`;
+      } else if (previous.checksum !== digest) {
+        throw new Error("Applied migration changed: " + name);
+      }
     }
     await tx`insert into restaurants select * from jsonb_populate_recordset(null::restaurants, ${JSON.stringify(restaurants)}::jsonb)
       on conflict (id) do nothing`;

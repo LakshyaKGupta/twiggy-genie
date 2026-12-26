@@ -16,3 +16,5 @@ The homepage redesign adds a public four-section experience at /, a dedicated or
 
 
 Final submission verification passed on the production alias. Fresh browser signup, profile setup, prompt handoff, confirmation of a ₹343 Mysore Masala Dosa, tracking, cancellation, history and returning login passed. Signup and profile forms now wait for hydration before enabling submit. The live Inspector and SDK checks covered typed tool listing, bearer authentication, diet/allergen filtering, cross-user rejection, replay, placement, tracking and cancellation. Clean-clone install, seed, build and tests passed along with the dedicated MCP contract checks. The tag submission-2026-12-27-final identifies the updated snapshot. No grading form was submitted.
+
+Request guardrail update adds migration 002 for temporary diet, tighter ETA across clients, and atomic cart swaps. The live agent uses MCP to record explicit constraints before the model runs. The evaluator inspects stored cart and order state even after provider errors. Existing 40 source and seven scripted cases are retained. The subsequent eval report records the release gate for voice.

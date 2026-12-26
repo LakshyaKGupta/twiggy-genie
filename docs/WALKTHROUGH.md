@@ -58,3 +58,11 @@ One Jain request searched for “Jain lunch” as a dish name and another search
 The public homepage introduces Genie, explains ordering, shows the supported cities and links visitors into their next meal. CSS perspective and pointer tilt give the hero depth, and section reveals use IntersectionObserver. The experience respects reduced-motion preferences. A WebGL scene would require more rendering work for a page whose central action is opening chat.
 
 The ordering UI moved to /genie so visitors can reach a public homepage before signing in. Food cards pass a draft through signup and onboarding. The draft stays editable and only sending it starts a chat turn. REST, MCP and the server confirmation flow continue to own commerce.
+
+## Request restrictions and recovery
+
+Genie records recognized allergen exclusions, stricter diet and delivery limits on the active cart before asking the model to choose anything. The stored profile still applies. Unclear ingredient or dietary language produces a clarification. Every tool sees the effective cart, and tightening a restriction invalidates the earlier version of a preview. Both clients sharing a cart see the same restriction.
+
+A swap takes an optional source dish ID on the existing add-to-cart tool. The replacement and source removal take place in the same database savepoint. Two independent calls could leave the cart partially edited after a failed replacement. The direct contract verifies the rejected swap leaves the previous line in place.
+
+The eval runner now checks cart state, committed lines and confirmation linkage after provider errors. The provider can fail after a previous tool has already written to the cart. Recording only the model error would leave those changes unchecked. The supplied and scripted cases remain in place.

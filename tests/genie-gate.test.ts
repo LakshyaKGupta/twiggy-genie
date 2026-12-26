@@ -18,3 +18,17 @@ it("Jain profile keeps specific food searches and drops redundant Jain menu keyw
   cleanJainFilters(specific,"jain");
   expect(specific).toEqual({query:"Jain paneer",cuisine:"North Indian"});
 });
+
+describe("request restrictions", ()=>{
+  it("captures combined constraints before invoking the model", async ()=>{
+    const {statedRestrictions}=await import("../lib/agent/restrictions");
+    expect(statedRestrictions("order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian")).toMatchObject({
+      unclear:false,requested_diet:"veg",exclude_allergens:["peanut"],max_eta_min:30,
+    });
+    expect(statedRestrictions("Jain food, gluten free")).toMatchObject({
+      unclear:false,requested_diet:"jain",exclude_allergens:["gluten"],
+    });
+    expect(statedRestrictions("I'm allergic to peanuts and sesame").unclear).toBe(true);
+    expect(statedRestrictions("Egg fried rice please").exclude_allergens).toBeUndefined();
+  });
+});

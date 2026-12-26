@@ -4,7 +4,10 @@ const id = z.string().min(1).max(64);
 const money = z.number().nonnegative().max(1_000_000).multipleOf(0.01);
 const quantity = z.number().int().min(0).max(999);
 const exclusions = z.array(z.string().min(1).max(64)).max(32).optional();
-const shared = { exclude_allergens: exclusions };
+const shared = {
+  exclude_allergens: exclusions,
+  requested_diet: z.enum(["eggetarian","veg","jain"]).optional(),
+};
 const constraints = {
   ...shared, budget: money.optional(), max_eta_min: z.number().int().positive().max(1440).optional(),
 };
@@ -16,8 +19,8 @@ const filters = {
 export const inputSchemas = {
   search_restaurants: z.strictObject(filters),
   get_menu: z.strictObject({ ...filters, restaurant_id: id, filters: z.strictObject(filters).optional() }),
-  add_to_cart: z.strictObject({ ...constraints, dish_id: id, quantity, replace_cart: z.boolean().optional() }),
-  view_cart: z.strictObject(shared),
+  add_to_cart: z.strictObject({ ...constraints, dish_id: id, quantity, swap_dish_id: id.optional(), replace_cart: z.boolean().optional() }),
+  view_cart: z.strictObject(constraints),
   preview_order: z.strictObject(constraints),
   place_order: z.strictObject({ ...shared, confirmation_id: z.uuid(), confirm_high_value: z.boolean().optional() }),
   track_order: z.strictObject({ ...shared, order_id: z.uuid() }),
@@ -33,7 +36,7 @@ export const dishSchema = z.object({
 const item = z.object({ dish_id: id, name: z.string(), quantity, price_paise: z.number().int() });
 export const cartSchema = z.object({
   cart_id: id, version: z.number(), restaurant_id: id.nullable(), items: z.array(item),
-  total_paise: z.number().int(), eta_min: z.number(), exclude_allergens: z.array(z.string()), warnings: z.array(z.string()),
+  total_paise: z.number().int(), eta_min: z.number(), requested_diet: z.string().nullable().optional(), max_eta_min: z.number().nullable().optional(), exclude_allergens: z.array(z.string()), warnings: z.array(z.string()),
 });
 const restaurant = z.object({ restaurant_id: id, name: z.string(), cuisine: z.string(), rating: z.number(),
   eta_min: z.number(), min_price_paise: z.number(), matching_dishes: z.number() });
