@@ -24,3 +24,23 @@ Use the simplest solution that preserves the architecture. Inspect real data, in
 Store temporary restrictions on the user's active cart. Any tool call carrying exclude_allergens, including search, adds to them. Restrictions only tighten. Clear temporary restrictions after successful placement or two idle hours. Preserve profile restrictions. Clients sharing a user share cart state and restrictions. Test across clients, concurrent calls, placement and idle expiry.
 
 Run direct MCP safety and contract tests first. Measure end-to-end performance after Genie runs.
+
+The owner approved DATA.md. Use a configurable travel speed of 20 km/h by default. Enforce hours and report next opening when nothing is open. EVAL_NOW is eval-only. Only an explicit user budget can replace the hard profile cap. Exercise high-value confirmation with a higher budget explicitly supplied by the user. Disclose the 13 distinct texts in the 40 source intents and report extra scripted cases separately.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

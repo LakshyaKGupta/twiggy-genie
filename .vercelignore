@@ -1,0 +1,6 @@
+.env*
+.git/
+.code-intel/
+node_modules/
+.next/
+evals/results/

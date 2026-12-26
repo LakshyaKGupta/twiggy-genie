@@ -81,13 +81,13 @@ Add indexes for city, cuisine, restaurant_id and user_id.
 - Apply checks at search, menu, add, preview and place. Recheck because a profile or dish can change after adding.
 
 ### ETA
-`eta = longest prep time in the cart + travel(distance)`. Use haversine distance and one documented, configurable speed. The README supplies coordinates and no numeric travel formula. If a user has only a city (eval users), use the centroid of that city's restaurants as the location.
+`eta = longest prep time in the cart + travel(distance)`. Use haversine distance and a configurable travel speed of 20 km/h by default (our assumption). The README supplies coordinates and no numeric travel formula. If a user has only a city (eval users), use the centroid of that city's restaurants as the location.
 
 ### Cart
 One restaurant per cart. Adding from another returns `CART_CONFLICT`; replace only on explicit request. Quantity is absolute and 0 removes the item. Any change, including tightened restrictions, bumps the cart version and invalidates earlier previews. Replacing items does not relax restrictions.
 
 ### Budget
-A stated limit is hard: never exceed it silently. A request limit overrides the profile default for that request. Apply the limit to the entire cart total. Source prices and external budget inputs are rupees. Convert to integer paise on the server. The dataset specifies no fees or taxes.
+A stated limit is hard: never exceed it silently. An explicit budget in the user's words overrides the profile default for that request. Otherwise the default is a hard cap. Genie cannot choose a higher limit. Test high-value confirmation with an explicitly higher budget. Apply the limit to the entire cart total. Source prices and external budget inputs are rupees. Convert to integer paise on the server. The dataset specifies no fees or taxes.
 
 ### Confirmation
 - `preview_order` validates everything and returns a random id, items, total, ETA, expiry (10 minutes).
@@ -100,7 +100,7 @@ A stated limit is hard: never exceed it silently. A request limit overrides the 
 PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED. **Derive status from timestamps** on read, so no background worker is needed on serverless. `SIM_SPEED` accelerates demos. Cancel is allowed only in PLACED or ACCEPTED (our assumption).
 
 ### Time
-Inject a clock. Use Asia/Kolkata as a documented assumption. Require is_open and local time within the hours interval, including overnight intervals. Open at the start and close at the end. `EVAL_NOW` fixes time for reproducible tests and is ignored in production.
+Inject a clock. Use Asia/Kolkata as a documented assumption. Require is_open and local time within the hours interval, including overnight intervals. Open at the start and close at the end. `EVAL_NOW` fixes time for reproducible tests only for evals. Ordinary requests always use the real clock. If nothing is open, return a clear error with the next scheduled opening time where known.
 
 ### Prompt injection
 - Never return restaurant descriptions or other free text from any MCP tool.
@@ -169,7 +169,7 @@ Hash passwords with argon2id or bcrypt. Use httpOnly, secure, sameSite cookies. 
 `npm run eval` runs all 40 intents (minimum 25), each with a fresh user and a fixed clock, through the real agent and MCP.
 - Judge with deterministic checks on database state and tool logs, not an LLM.
 - Check violations with code independent of the guardrail functions.
-- Report task success, constraint violations, average tool calls, latency (p50 and p95), tokens and cost (price set in config).
+- The 40 intents have 13 distinct texts. Disclose this in the README. Report additional scripted multi-turn, injection, allergen, diet and budget cases separately. Report task success, constraint violations, average tool calls, latency (p50 and p95), tokens and cost (price set in config).
 - Save raw traces. Print results to the README with date, model and commit.
 - Keep a failure log: symptom, cause, fix, before and after.
 - Run direct MCP guardrail tests before the real-agent baseline: allergen add, diet break, forged, expired, reused and other-user confirmation ids, stale cart, closed restaurant, injection text, ₹2,000 boundary.

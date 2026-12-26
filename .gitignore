@@ -5,3 +5,8 @@
 !.env.example
 node_modules/
 .next/
+.vercel/
+*.tsbuildinfo
+.vercel
+next-env.d.ts
+evals/results/
