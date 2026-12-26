@@ -17,7 +17,15 @@ const filters = {
   spice_level: z.number().int().min(0).max(5).optional(),
 };
 export const inputSchemas = {
-  search_restaurants: z.strictObject(filters),
+  search_restaurants: z.strictObject({
+    ...filters,
+    dish_query: z.string().trim().min(1).max(120).optional(),
+    restaurant_query: z.string().trim().min(1).max(120).optional(),
+    portions: quantity.min(1).optional(),
+    prefer_spicy: z.boolean().optional(),
+    include_dish: z.boolean().optional(),
+    savory: z.boolean().optional(),
+  }),
   get_menu: z.strictObject({ ...filters, restaurant_id: id, filters: z.strictObject(filters).optional() }),
   add_to_cart: z.strictObject({ ...constraints, dish_id: id, quantity, swap_dish_id: id.optional(), replace_cart: z.boolean().optional() }),
   view_cart: z.strictObject(constraints),
@@ -39,7 +47,7 @@ export const cartSchema = z.object({
   total_paise: z.number().int(), eta_min: z.number(), requested_diet: z.string().nullable().optional(), max_eta_min: z.number().nullable().optional(), exclude_allergens: z.array(z.string()), warnings: z.array(z.string()),
 });
 const restaurant = z.object({ restaurant_id: id, name: z.string(), cuisine: z.string(), rating: z.number(),
-  eta_min: z.number(), min_price_paise: z.number(), matching_dishes: z.number() });
+  eta_min: z.number(), min_price_paise: z.number(), matching_dishes: z.number(), suggested_dish: dishSchema.optional() });
 const order = z.object({ order_id: id, status: z.enum(["PLACED","ACCEPTED","PREPARING","OUT_FOR_DELIVERY","DELIVERED","CANCELLED"]),
   timeline: z.array(z.object({status:z.string(),at:z.string()})), eta_min: z.number() });
 export const outputSchemas = {

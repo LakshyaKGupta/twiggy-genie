@@ -3,13 +3,12 @@ import {z} from "zod";
 import {sql} from "@/db/client";
 import {identity,issueToken,HttpError} from "@/lib/auth";
 import {connectCommerce} from "@/lib/mcp/client";
+import {handleMcpRequest} from "@/lib/mcp/http";
 import {runTurn,previewSchema,isYes,type Reply} from "@/lib/agent/turn";
 
 export const maxDuration=120;
 const input=z.strictObject({message:z.string().trim().min(1).max(2000),thread:z.uuid().optional(),
   action:z.enum(["confirm","dismiss"]).optional(),replyTo:z.uuid().optional()});
-const endpoint=()=>new URL("/mcp",process.env.MCP_BASE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ?
-  "https://"+process.env.VERCEL_PROJECT_PRODUCTION_URL : "http://127.0.0.1:"+(process.env.PORT||3000)));
 export async function POST(req:Request){
   let token:string|undefined;
   let client:Awaited<ReturnType<typeof connectCommerce>>|undefined;
@@ -36,7 +35,9 @@ export async function POST(req:Request){
     if(args.action==="confirm" && (!args.replyTo||!isYes(args.message)))throw new HttpError(400,"Confirm the displayed preview");
     await sql`insert into chat_messages(thread_id,role,content) values(${thread.id},'user',${JSON.stringify({text:args.message})}::jsonb)`;
     token=await issueToken(user);
-    client=await connectCommerce(endpoint(),token);
+    const external=process.env.MCP_BASE_URL;
+    const endpoint=new URL("/mcp",external||new URL(req.url).origin);
+    client=await connectCommerce(endpoint,token,external?undefined:(input,init)=>handleMcpRequest(new Request(input,init)));
     const context=history.reverse().map(row=>({role:row.role as "user"|"assistant",content:String(row.content.text)}));
     async function finish(onText?:(text:string)=>void) {
       const result:Reply=await runTurn(client!,args.message,context,pending,args.action==="dismiss",onText);

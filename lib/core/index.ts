@@ -7,6 +7,7 @@ export { CommerceError, normalizeAllergens } from "./rules";
 
 type Tx = TransactionSql<Record<string, never>>;
 type Args = { requested_diet?:RequestedDiet; exclude_allergens?:string[]; budget?:number; max_eta_min?:number; query?:string; cuisine?:string;
+  dish_query?:string; restaurant_query?:string; portions?:number; prefer_spicy?:boolean; include_dish?:boolean; savory?:boolean;
   veg?:boolean; max_price?:number; min_rating?:number; spice_level?:number; restaurant_id?:string; filters?:Args;
   dish_id?:string; swap_dish_id?:string; quantity?:number; replace_cart?:boolean; confirmation_id?:string; confirm_high_value?:boolean; order_id?:string };
 type Profile = { diet:string; allergens:string[]; city:string; lat:number|null; lng:number|null; default_budget_paise:number|null };
@@ -41,13 +42,17 @@ function acceptable(ctx:Context,d:Dish,r:Restaurant,a:Args) {
   const query=a.query?.toLowerCase();
   return (!query||[r.name,r.cuisine,d.name].some(s=>s.toLowerCase().includes(query))) &&
     (!a.veg||d.veg_type==="veg") && (a.max_price===undefined||d.price_paise<=Math.round(a.max_price*100)) &&
-    (ctx.budget===null||d.price_paise<=ctx.budget) && (!a.cuisine||r.cuisine.toLowerCase()===a.cuisine.toLowerCase()) &&
+    (!a.dish_query||d.name.toLowerCase().includes(a.dish_query.toLowerCase())) &&
+    (ctx.budget===null||d.price_paise*(a.portions??1)<=ctx.budget) && (!a.cuisine||r.cuisine.toLowerCase()===a.cuisine.toLowerCase()) &&
     (a.spice_level===undefined||d.spice_level===a.spice_level) &&
     (ctx.cart.max_eta_min===null||eta(ctx,r,d.prep_minutes)<=ctx.cart.max_eta_min);
 }
 async function browse(ctx:Context,tool:ToolName,a:Args) {
   const menu=tool==="get_menu";
-  const selected=menu?[getRestaurant(ctx,a.restaurant_id!)]:ctx.restaurants.filter(r=>!a.cuisine||r.cuisine.toLowerCase()===a.cuisine.toLowerCase());
+  const selected=menu?[getRestaurant(ctx,a.restaurant_id!)]:ctx.restaurants.filter(r=>
+    (!a.cuisine||r.cuisine.toLowerCase()===a.cuisine.toLowerCase()) &&
+    (!a.restaurant_query||r.name.toLowerCase()===a.restaurant_query.toLowerCase()) &&
+    (!a.savory||r.cuisine.toLowerCase()!=="desserts"));
   if(selected.length) requireOpen(selected,ctx.now);
   const open=selected.filter(r=>schedule(r.open_hours,r.is_open,ctx.now).open);
   const dishes=open.length?await ctx.tx<Dish[]>`SELECT * FROM dishes WHERE restaurant_id = ANY(${open.map(r=>r.id)}::text[]) ORDER BY id`:[];
@@ -56,10 +61,19 @@ async function browse(ctx:Context,tool:ToolName,a:Args) {
     const all=dishes.filter(d=>d.restaurant_id===r.id);
     const matching=all.filter(d=>acceptable(ctx,d,r,a) && (a.min_rating===undefined||(menu?d.rating:r.rating)>=a.min_rating));
     if(menu) return {restaurant_id:r.id,dishes:matching.map(d=>({...d,dish_id:d.id,eta_min:eta(ctx,r,d.prep_minutes)})),hidden_count:all.length-matching.length};
-    if(matching.length) restaurants.push({restaurant_id:r.id,name:r.name,cuisine:r.cuisine,rating:r.rating,
-      eta_min:Math.min(...matching.map(d=>eta(ctx,r,d.prep_minutes))),min_price_paise:Math.min(...matching.map(d=>d.price_paise)),matching_dishes:matching.length});
+    if(matching.length) {
+      const [suggestion]=a.include_dish?matching.toSorted((left,right)=>
+        (a.prefer_spicy?right.spice_level-left.spice_level:0)||right.rating-left.rating||
+        left.prep_minutes-right.prep_minutes||left.price_paise-right.price_paise):[];
+      restaurants.push({restaurant_id:r.id,name:r.name,cuisine:r.cuisine,rating:r.rating,
+        eta_min:Math.min(...matching.map(d=>eta(ctx,r,d.prep_minutes))),min_price_paise:Math.min(...matching.map(d=>d.price_paise)),
+        matching_dishes:matching.length,
+        suggested_dish:suggestion?{...suggestion,dish_id:suggestion.id,eta_min:eta(ctx,r,suggestion.prep_minutes)}:undefined});
+    }
   }
-  return {restaurants:restaurants.sort((a,b)=>b.rating-a.rating||a.eta_min-b.eta_min||a.restaurant_id.localeCompare(b.restaurant_id)).slice(0,10)};
+  return {restaurants:restaurants.sort((left,right)=>(a.prefer_spicy?
+    (right.suggested_dish?.spice_level??0)-(left.suggested_dish?.spice_level??0):0)||
+    right.rating-left.rating||left.eta_min-right.eta_min||left.restaurant_id.localeCompare(right.restaurant_id)).slice(0,10)};
 }
 async function snapshot(ctx:Context,strict:boolean) {
   const {cart,tx}=ctx;

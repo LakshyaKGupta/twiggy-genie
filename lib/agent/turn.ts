@@ -5,6 +5,7 @@ import {z} from "zod";
 import {namedAllergen, statedRestrictions} from "./restrictions";
 import {outputSchemas} from "../core/schemas";
 import {configuredModel, providerFailure} from "./model";
+import {simpleRequest, type SearchRequest} from "./requests";
 
 export const previewSchema=outputSchemas.preview_order.extend({second:z.boolean().default(false)});
 export type Preview=z.infer<typeof previewSchema>;
@@ -33,6 +34,26 @@ export function cleanJainFilters(args:Record<string,unknown>, diet:unknown) {
 }
 
 export const isYes=(s:string)=>/^(yes|confirm|haan)$/i.test(s.trim());
+
+function commerceMessage(result:Record<string,unknown>, subject="Restaurants are") {
+  if(result.code!=="RESTAURANT_CLOSED")return String(result.message);
+  const next=typeof result.hint==="string"?/\d{4}-\d\d-\d\dT[\d:.]+Z/.exec(result.hint)?.[0]:undefined;
+  if(!next)return `${subject} closed right now. No next opening is listed.`;
+  const when=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",weekday:"long",hour:"numeric",minute:"2-digit"}).format(new Date(next));
+  return `${subject} closed right now. The next scheduled opening is ${when} IST.`;
+}
+
+function noMatch(request:SearchRequest,city:string) {
+  if(request.restaurant)return `${request.restaurant} has no available match in ${city}. Did you mean a different restaurant?`;
+  const food=request.dish??(request.cuisine==="Desserts"?"dessert":request.cuisine?`${request.cuisine} food`:"meal");
+  return `I couldn't find a safe match for ${food} in ${city} within your current limits. Would you like to try another dish?`;
+}
+
+function previewText(preview:Preview, context?:string) {
+  const {items,total_paise,eta_min}=preview.snapshot;
+  const total=new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(total_paise/100);
+  return `${context??""}${items.map(item=>`${item.quantity} × ${item.name}`).join(", ")}. Total ${total}. Estimated delivery in ${eta_min} minutes. Review the cart and confirm when ready.`;
+}
 
 export function clarification(message:string, hasCart:boolean, hasHistory:boolean) {
   const text=message.trim().replace(/[.!?]+$/,"").toLowerCase();
@@ -66,7 +87,7 @@ export async function runTurn(client:Client, message:string, history:{role:"user
     if(!pending){reply.text="Please preview your cart before confirming.";return reply;}
     const result=await call("place_order",{confirmation_id:pending.confirmation_id,confirm_high_value:pending.second});
     if(result.code==="HIGH_VALUE_RECONFIRM"){reply.preview={...pending,second:true};reply.text="This order exceeds ₹2,000. Confirm once more to place it.";}
-    else if(result.code)reply.text=String(result.message);
+    else if(result.code)reply.text=commerceMessage(result,"The restaurant is");
     else{reply.orderId=String(result.order_id);reply.text="Order placed. You can follow its progress in Orders.";}
     return reply;
   }
@@ -76,6 +97,51 @@ export async function runTurn(client:Client, message:string, history:{role:"user
   const conflict=namedAllergen(message,current.exclude_allergens,restrictions.exclude_allergens);
   if(conflict){
     reply.text=`Your active allergen exclusions include ${conflict.replaceAll("_"," ")}. Would you like me to look for an alternative that fits your restrictions?`;
+    return reply;
+  }
+  const request=simpleRequest(message);
+  async function edit(dishId:string,quantity:number,context?:string) {
+    const result=await call("add_to_cart",{dish_id:dishId,quantity});
+    if(result.code){
+      reply.text=result.code==="CART_CONFLICT"?"Your cart is from another restaurant. Would you like to replace it?":commerceMessage(result);
+      return;
+    }
+    if(quantity===0){reply.text="Removed that item from your cart.";return;}
+    const resultPreview=await call("preview_order",{});
+    reply.text=reply.preview?previewText(reply.preview,context):commerceMessage(resultPreview);
+  }
+  if(request?.kind==="remove"||request?.kind==="quantity"){
+    if(current.items.length!==1)reply.text="Which dish in your cart would you like to change?";
+    else await edit(current.items[0].dish_id,request.kind==="remove"?0:request.quantity);
+    return reply;
+  }
+  if(request?.kind==="add"){
+    await edit(request.dishId,request.quantity);
+    return reply;
+  }
+  if(request?.kind==="menu"){
+    const result=await call("get_menu",{restaurant_id:request.restaurantId});
+    const dishes=outputSchemas.get_menu.safeParse(result);
+    reply.text=dishes.success
+      ? dishes.data.dishes.slice(0,5).map(dish=>dish.name).join(", ") || "This menu has no dishes matching your current restrictions."
+      : commerceMessage(result);
+    return reply;
+  }
+  if(request?.kind==="search"){
+    const result=await call("search_restaurants",{
+      cuisine:request.cuisine, dish_query:request.dish, restaurant_query:request.restaurant,
+      portions:request.portions, include_dish:true, prefer_spicy:request.spicy, savory:request.savory,
+    });
+    if(result.code){reply.text=commerceMessage(result,request.restaurant?"The requested restaurant is":`Matching restaurants in ${current.city} are`);return reply;}
+    const matches=outputSchemas.search_restaurants.parse(result).restaurants;
+    const selection=matches.find(candidate=>candidate.restaurant_id===current.restaurant_id)??matches[0];
+    if(!selection?.suggested_dish){reply.text=noMatch(request,current.city);return reply;}
+    if(current.restaurant_id&&selection.restaurant_id!==current.restaurant_id){
+      reply.text=`I found a match at ${selection.name}. Would you like to replace your current cart?`;
+      return reply;
+    }
+    const context=current.exclude_allergens.length?`From ${selection.name}, with your allergen exclusions applied. `:`From ${selection.name}. `;
+    await edit(selection.suggested_dish.dish_id,request.portions,context);
     return reply;
   }
   const wantsSwap=/\b(?:swap|substitute)\b|\breplace\s+(?!my cart\b|the cart\b).+\s+with\b/i.test(message);
@@ -101,7 +167,7 @@ export async function runTurn(client:Client, message:string, history:{role:"user
   try {
     const result=streamText({model,system:prompt+"\nCurrent cart: "+JSON.stringify(cart),tools,
       messages:[...history,{role:"user",content:message}],stopWhen:[stepCountIs(8),()=>reply.preview!==null],
-      maxRetries:3,timeout:85000,toolCallConcurrency:1,
+      maxRetries:1,timeout:28000,toolCallConcurrency:1,
       onError:()=>{}});
     for await (const part of result.fullStream) {
       if(part.type==="error")throw part.error;
@@ -110,11 +176,7 @@ export async function runTurn(client:Client, message:string, history:{role:"user
     const usage=await result.totalUsage;
     reply.inputTokens=usage.inputTokens??0;reply.outputTokens=usage.outputTokens??0;
     const preview=reply.preview as Preview|null;
-    if(preview){
-      const {items,total_paise,eta_min}=preview.snapshot;
-      const total=new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(total_paise/100);
-      reply.text=`${items.map(item=>`${item.quantity} × ${item.name}`).join(", ")}. Total ${total}. Estimated delivery in ${eta_min} minutes. Review the cart and confirm when ready.`;
-    }
+    if(preview)reply.text=previewText(preview);
     reply.text ||= "I could not complete that request within the tool limit.";
   }catch(error){
     reply.providerError=providerFailure(error);

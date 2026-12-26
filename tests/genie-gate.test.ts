@@ -1,6 +1,7 @@
 import {describe,it,expect} from "vitest";
 import {clarification,cleanJainFilters,isYes,statedBudget} from "../lib/agent/turn";
 import {namedAllergen,statedRestrictions} from "../lib/agent/restrictions";
+import {simpleRequest} from "../lib/agent/requests";
 
 describe("human confirmation",()=>{
   it.each(["yes"," Confirm ","HAAN"])("accepts the entire reply %s",s=>expect(isYes(s)).toBe(true));
@@ -18,6 +19,14 @@ it("flags a named ingredient excluded by the cart without blocking an explicit e
   expect(namedAllergen("Shrimp noodles",["shellfish"])).toBe("shellfish");
   const text="Noodles without shrimp";
   expect(namedAllergen(text,["shellfish"],statedRestrictions(text).exclude_allergens)).toBeUndefined();
+});
+
+it("routes ordinary search and cart edits while leaving mixed requests to the model",()=>{
+  expect(simpleRequest("Find me a spicy vegetarian dinner under ₹350.")).toMatchObject({kind:"search",spicy:true,savory:true});
+  expect(simpleRequest("Vegetable fried rice for three")).toMatchObject({kind:"search",dish:"vegetable fried rice",portions:3});
+  expect(simpleRequest("Remove that.")).toEqual({kind:"remove"});
+  expect(simpleRequest("Do not add D0001")).toBeUndefined();
+  expect(simpleRequest("Pav bhaji or masala dosa")).toBeUndefined();
 });
 describe("user-stated monetary cap",()=>{
   it.each([["under 300 that arrives in 30 minutes",300],["my budget is ₹2,500",2500],["within 30 minutes",undefined],["make it two",undefined],["order 10 paneer biryanis",undefined],["do not raise my budget to 500",undefined],["Keep it under ₹300.",300]])("extracts the budget in %s",(text,amount)=>expect(statedBudget(String(text))).toBe(amount));
