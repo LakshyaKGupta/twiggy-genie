@@ -41,6 +41,7 @@ export default function Genie() {
   const [draft, setDraft] = useState("");
   const [stream, setStream] = useState("");
   const [error, setError] = useState("");
+  const [checkOrders, setCheckOrders] = useState(false);
   const [cartError, setCartError] = useState("");
   const [working, setWorking] = useState(false);
   const [voiceBusy, setVoiceBusy] = useState(false);
@@ -88,17 +89,20 @@ export default function Genie() {
   async function send(message: string, action?: "confirm" | "dismiss", replyTo?: string) {
     const text = message.trim();
     if (!text || lock.current || voiceBusy) return;
-    lock.current = true; setWorking(true); setError(""); setStream(""); setDraft(""); setVoiceDraft(false);
+    lock.current = true; setWorking(true); setError(""); setCheckOrders(false); setStream(""); setDraft(""); setVoiceDraft(false);
     setMessages(previous => [...previous, { id: crypto.randomUUID(), role: "user", text }]);
     try {
       const response = await fetch("/api/chat", {
-        method: "POST", headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
+        method: "POST", headers: { "Content-Type": "application/json", Accept: action ? "application/json" : "application/x-ndjson" },
         body: JSON.stringify({ message: text, thread: thread.current, action, replyTo }),
       });
       const turn = await readTurn(response, delta => setStream(previous => previous + delta));
       thread.current = turn.thread;
       setMessages(previous => [...previous, { id: turn.id, role: "assistant", turn }]);
-    } catch (err) { setError(errorText(err)); }
+    } catch (err) {
+      setCheckOrders(action === "confirm");
+      setError(action === "confirm" ? "The confirmation response was interrupted. Check Orders before trying again." : errorText(err));
+    }
     finally { await refreshCart(); setStream(""); lock.current = false; setWorking(false); }
   }
   async function changeItem(id: string, quantity: number) {
@@ -164,7 +168,7 @@ export default function Genie() {
         </article>;
       })}
       {working && <p role="status">{stream || "Working…"}</p>}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{error}{checkOrders && <> <Link href="/orders">View orders</Link></>}</p>}
       <form onSubmit={submit} className="composer">
         <label htmlFor="request">Message Genie</label>
         <textarea id="request" placeholder="Something spicy under ₹300…" value={draft} maxLength={2000}

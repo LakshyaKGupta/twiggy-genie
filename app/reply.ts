@@ -19,14 +19,14 @@ export async function readTurn(response: Response, onText: (text: string) => voi
     if (event.type === "error") throw new Error(event.error);
   }
   try {
-    for (;;) {
+    while (!completed) {
       const item = await reader.read();
       if (item.done) break;
       const lines = (buffer + item.value).split("\n");
       buffer = lines.pop() ?? "";
       lines.forEach(consume);
     }
-    consume(buffer);
+    if (!completed) consume(buffer);
   } finally {
     reader.releaseLock();
   }
