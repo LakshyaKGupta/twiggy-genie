@@ -1,7 +1,9 @@
 # Twiggy Genie handoff
 
-The owner approved docs/DATA.md. The submission target is 27 December 2026 at 9 PM IST. The public repository was created on 26 December. The Next.js hello-world deployment at https://twiggy-genie-nine-pi.vercel.app returned HTTP 200 with the expected page text. This verified deployment access only.
+The owner approved docs/DATA.md. The submission target is 27 December 2026 at 9 PM IST. Public repository: https://github.com/LakshyaKGupta/twiggy-genie. Website: https://twiggy-genie-nine-pi.vercel.app. Production MCP: https://twiggy-genie-nine-pi.vercel.app/mcp.
 
-The local migration and seed ran twice. Counts remained 120 restaurants and 3,000 dishes across six cities. D0001 costs 34300 paise. The hosted database connection from the development Mac timed out. Verify the build-environment seed on Vercel.
+Seed passed on local PostgreSQL and hosted Neon, with 120 restaurants and 3,000 dishes across six cities. The production build passed. Official SDK smoke passed signup, login, eval token, all eight tool schemas, menu, add, preview, place, track and cancel. The local direct MCP contract suite and 16 unit tests passed. Typecheck passed. Lint had four internal navigation warnings. No Claude Desktop, Cursor or Inspector GUI verification was performed.
 
-Phases 2–4 are in progress. Verify the pinned install, local checks, authenticated REST and MCP calls and database-backed cases before measuring Genie. No end-to-end baseline has been recorded.
+The Genie's model gateway returned GatewayInternalServerError locally and on Vercel. A dedicated eval run saved traces under evals/results with 0/40 source and 0/7 scripted successes. It yielded no meaningful model-quality measurements. A working tool-capable model credential is required before scoring Genie. Set MODEL_BASE_URL, MODEL_ID and MODEL_API_KEY privately, then rerun npm run eval. The known inconsistent source intents remain unchanged. No grading form was submitted.
+
+The local website is served on loopback port 3000 using ordinary time. The local database service remains running. See README.md for the curl token request, MCP client setup and the dedicated local eval instructions.

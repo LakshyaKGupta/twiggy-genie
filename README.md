@@ -65,3 +65,9 @@ EVAL_NOW=2026-12-26T14:00:00+05:30 npm run eval
 The source file has 40 intents and 13 distinct texts. The runner records source results separately from scripted quantity edits, removal, injection, allergen, diet, and budget cases. Traces are saved locally in evals/results. The fixed clock applies only to eval users on the dedicated local instance. Production uses the real clock.
 
 The local direct MCP suite passed all assertions. The first 16 unit tests passed. See the handoff for the current real-agent eval status and production verification.
+
+### Recorded status
+
+The production smoke test used the official TypeScript MCP client. Signup, login, eval token creation, authenticated tool listing, menu lookup, add, preview, place, track and cancel passed. Inspector and Cursor setup is documented above and was not independently exercised.
+
+On 26 December 2026, the `openai/gpt-4o-mini` baseline attempt on the pre-commit implementation tree produced a model gateway error for every turn. The runner reported 0/40 source successes and 0/7 scripted successes. Those figures measure an unavailable provider, with no valid model success rate, violation rate, token usage or cost. Re-run with a working provider.
